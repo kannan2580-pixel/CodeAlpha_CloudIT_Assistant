@@ -1,0 +1,135 @@
+[
+  {
+    "tag": "devops_terraform_fundamentals",
+    "domain": "devops",
+    "topic_name": "Terraform and Infrastructure as Code (IaC)",
+    "difficulty_level": "intermediate",
+    "definition": "Terraform is an open-source Infrastructure as Code (IaC) tool by HashiCorp that allows engineers to safely and predictably provision, version, and manage multi-cloud and on-premises infrastructure using a declarative configuration language (HCL).",
+    "detailed_explanation": "1. Infrastructure as Code (IaC) Principles:\n• Declarative: You define *what* the final infrastructure should look like, not the step-by-step procedure of how to build it.\n• Version Controlled: All network, compute, and database definitions are committed to Git.\n• Idempotent: Applying the exact same configuration multiple times results in the identical infrastructure state without unintended duplicates.\n\n2. The Core Terraform Workflow:\n• `terraform init`: Initializes working directory, downloads provider plugins (AWS, Azure, GCP), and configures the backend.\n• `terraform plan`: Generates an execution speculative plan comparing code against current real-world state (shows additions `+`, modifications `~`, deletions `-`).\n• `terraform apply`: Executes the changes approved in the plan against cloud APIs.\n• `terraform destroy`: Tears down and deletes all resources managed by the state file.\n\n3. The State File (`terraform.tfstate`):\n• Maps your declarative configuration to real-world cloud resource IDs.\n• Team Best Practice (Remote State):\n  - Store state in an Amazon S3 bucket with versioning and server-side encryption enabled.\n  - Use an Amazon DynamoDB table for State Locking (`LockID`) to prevent two engineers from applying changes concurrently and corrupting the state file.",
+    "how_it_works": "Terraform reads your `.tf` files, connects to the cloud API using provider credentials, builds a Directed Acyclic Graph (DAG) of all resource dependencies, determines the optimal parallel execution order, and makes idempotent REST API calls to converge the real-world infrastructure with your code.",
+    "practical_example": "Provisioning an AWS S3 bucket and EC2 instance via Terraform HCL (`main.tf`):\n```hcl\nterraform {\n  required_providers {\n    aws = {\n      source  = \"hashicorp/aws\"\n      version = \"~> 5.0\"\n    }\n  }\n  backend \"s3\" {\n    bucket         = \"my-company-terraform-state\"\n    key            = \"prod/app/terraform.tfstate\"\n    region         = \"us-east-1\"\n    dynamodb_table = \"terraform-state-locks\"\n  }\n}\n\nprovider \"aws\" {\n  region = \"us-east-1\"\n}\n\nresource \"aws_s3_bucket\" \"app_storage\" {\n  bucket = \"my-production-app-assets-2024\"\n}\n```",
+    "real_world_use_case": "An enterprise replicates its entire production environment (VPC, subnets, EKS clusters, RDS databases, IAM roles) into a secondary disaster recovery region in Europe within 25 minutes by running `terraform apply -var-file=eu-central-1.tfvars`.",
+    "related_concepts": ["devops_ansible_fundamentals", "aws_vpc_architecture", "aws_security_and_troubleshooting"],
+    "interview_questions": [
+      {
+        "question": "What is the purpose of the Terraform state file and why is remote state locking essential?",
+        "answer": "The state file (terraform.tfstate) records the mapping between your declarative code and actual cloud resource IDs, tracking metadata and resource dependencies. Remote state locking (e.g., using S3 with DynamoDB) is essential to prevent race conditions where two engineers or pipelines run 'terraform apply' simultaneously, which would corrupt the state file."
+      },
+      {
+        "question": "What is the difference between Terraform and Ansible?",
+        "answer": "Terraform is an Infrastructure as Code (IaC) provisioning tool designed to create, update, and manage cloud infrastructure (VPCs, EC2, RDS, S3). Ansible is primarily a Configuration Management tool designed to configure operating systems, install packages, and deploy applications on existing servers over SSH."
+      }
+    ],
+    "troubleshooting_guidance": "If Terraform apply fails with 'Error: Error acquiring the state lock': Another user or pipeline is actively running, or a previous run crashed without releasing the lock. Verify no active runs exist, then run `terraform force-unlock <LOCK-ID>`.",
+    "patterns": [
+      "what is terraform and how does infrastructure as code work",
+      "explain the terraform workflow init plan apply destroy",
+      "why is terraform state file important and how to configure remote state",
+      "how to configure terraform state locking with dynamodb and s3",
+      "difference between terraform and ansible"
+    ],
+    "responses": [
+      "### Terraform & Infrastructure as Code (IaC)\n\n**Definition**: The declarative framework (HCL) enabling engineers to provision and manage multi-cloud infrastructure safely and repeatably.\n\n#### 1. The 4-Step Workflow\n1. **`terraform init`**: Downloads provider plugins (AWS, Azure, GCP) & initializes backend.\n2. **`terraform plan`**: Previews exactly what will be created (`+`), modified (`~`), or destroyed (`-`).\n3. **`terraform apply`**: Executes the API calls to provision the infrastructure.\n4. **`terraform destroy`**: Teardown and delete all resources.\n\n#### 2. Remote State & Locking\nStore `terraform.tfstate` in **Amazon S3** with **DynamoDB State Locking** to prevent concurrent team runs from corrupting the state file."
+    ]
+  },
+  {
+    "tag": "devops_ansible_fundamentals",
+    "domain": "devops",
+    "topic_name": "Ansible Configuration Management Fundamentals",
+    "difficulty_level": "intermediate",
+    "definition": "Ansible is an open-source, agentless automation and configuration management tool that automates software provisioning, configuration management, and application deployment over SSH using human-readable YAML playbooks.",
+    "detailed_explanation": "1. Key Ansible Principles:\n• Agentless Architecture: No background daemon or agent software needs to be installed on target managed nodes. Ansible connects purely over standard OpenSSH (or WinRM for Windows) and requires only Python installed on the target.\n• Push Model: The control node executes playbooks and pushes configuration changes out to the target inventory.\n• Idempotency: Running an Ansible playbook multiple times will only apply changes if the target state does not match the desired state (e.g., if Nginx is already installed and running, Ansible reports `ok=1 changed=0` without restarting it).\n\n2. Core Ansible Components:\n• Control Node: The machine running Ansible.\n• Inventory: A file (INI or YAML) listing target host IPs, groups (e.g., `[webservers]`, `[databases]`), and variables.\n• Playbook: YAML file mapping target host groups to a series of Tasks.\n• Modules: Pre-built code units executed on target nodes (e.g., `apt`, `yum`, `systemd`, `copy`, `template`, `user`).\n• Roles: Structured, reusable packaging of tasks, handlers, variables, and templates.",
+    "how_it_works": "The control node reads the playbook, generates temporary Python scripts embedding the module logic, transfers the scripts to the target machines via SSH, executes them, collects JSON results, cleans up temporary files, and returns execution status in terminal.",
+    "practical_example": "A complete Ansible Playbook installing and starting Nginx (`site.yml`):\n```yaml\n---\n- name: Configure Webservers\n  hosts: webservers\n  become: true\n  tasks:\n    - name: Ensure Nginx is installed\n      ansible.builtin.apt:\n        name: nginx\n        state: present\n        update_cache: yes\n\n    - name: Ensure Nginx service is running and enabled\n      ansible.builtin.systemd:\n        name: nginx\n        state: started\n        enabled: yes\n```\nExecute via CLI:\n```bash\nansible-playbook -i inventory.ini site.yml\n```",
+    "real_world_use_case": "A system administrator needs to apply a critical OpenSSL zero-day security patch across 500 Linux servers. Rather than logging in manually, they run a single Ansible playbook that updates the package and restarts dependent services across all 500 servers in parallel in 3 minutes.",
+    "related_concepts": ["devops_terraform_fundamentals", "linux_ssh_and_remote_access", "linux_package_management"],
+    "interview_questions": [
+      {
+        "question": "What does Idempotency mean in Ansible and why is it important?",
+        "answer": "Idempotency means that executing a playbook once, twice, or a hundred times results in the exact same system state without introducing unintended side effects. If a resource is already in the desired state, Ansible takes no action, preventing unnecessary service restarts or duplicate configuration lines."
+      },
+      {
+        "question": "Why is Ansible's agentless architecture an advantage over tools like Puppet or Chef?",
+        "answer": "Agentless operation eliminates the need to install, upgrade, and manage custom client software daemons on target servers. It utilizes existing OpenSSH infrastructure, consumes zero background CPU/RAM when idle, and immediately works on any fresh Linux server out of the box."
+      }
+    ],
+    "troubleshooting_guidance": "If an Ansible playbook fails to connect to target hosts: Run `ansible all -m ping -i inventory.ini -vvv` for verbose SSH connection debugging. Check SSH keys, user permissions, and host key verification settings.",
+    "patterns": [
+      "what is ansible and how does it work",
+      "why is ansible agentless",
+      "what is idempotency in ansible",
+      "how to write an ansible playbook in yaml",
+      "how does ansible connect to target nodes"
+    ],
+    "responses": [
+      "### Ansible Configuration Management\n\n**Definition**: The open-source, agentless automation engine configuring servers and deploying software over standard SSH.\n\n#### 1. Core Pillars\n• **Agentless**: No daemons installed on managed nodes; uses standard **SSH** and Python.\n• **Idempotent**: Safe to run repeatedly; only modifies resources if they differ from the desired state.\n• **Declarative YAML**: Playbooks describe *what* state the servers should be in.\n\n#### 2. Architecture\n**Control Node** pushes tasks out to hosts defined in the **Inventory** file (`inventory.ini`) via parallel SSH sessions."
+    ]
+  },
+  {
+    "tag": "devops_monitoring_and_logging",
+    "domain": "devops",
+    "topic_name": "Monitoring, Metrics, and Logging (Prometheus, Grafana, ELK)",
+    "difficulty_level": "intermediate",
+    "definition": "Monitoring and Observability practices collect, visualize, and alert on system metrics, distributed traces, and log data to guarantee system reliability and accelerate incident response.",
+    "detailed_explanation": "1. The 3 Pillars of Observability:\n• Metrics: Numeric aggregate data over time (e.g., CPU 85%, 250 requests/sec, 12ms latency). Optimized for real-time alerting and trending.\n• Logs: Discrete timestamped event records containing rich text metadata (e.g., error stack traces, user login records). Optimized for root cause investigation.\n• Traces: Tracks the end-to-end journey of a single request through distributed microservices, identifying exact latency bottlenecks.\n\n2. Prometheus & Grafana (Metrics Stack):\n• Prometheus: Open-source time-series database and monitoring engine. Uses a **Pull Model** (scrapes `/metrics` HTTP endpoints on target hosts at regular intervals via exporters like `node_exporter`). Queries via PromQL.\n• Alertmanager: Deduplicates, groups, and routes Prometheus alerts to PagerDuty or Slack.\n• Grafana: The premier visualization dashboard platform creating rich, real-time graphs and charts.\n\n3. ELK / EFK Stack (Centralized Logging):\n• Elasticsearch / OpenSearch: Distributed, JSON-based search and analytics engine.\n• Logstash / Fluentd / Fluent Bit: Log collector agents that parse, filter, and ship log streams.\n• Kibana / OpenSearch Dashboards: Visual search interface for exploring millions of log lines.",
+    "how_it_works": "A Linux server runs `node_exporter` exposing CPU and disk metrics at `http://localhost:9100/metrics`. Prometheus scrapes this endpoint every 15 seconds and records the data points in its time-series database. Grafana queries Prometheus to render real-time dashboard graphs. If CPU exceeds 90% for 5 minutes, Alertmanager notifies the on-call engineer.",
+    "practical_example": "A sample PromQL query and Node Exporter metric check:\n```bash\n# Inspect raw metrics exposed by node_exporter\ncurl -s http://localhost:9100/metrics | grep node_cpu_seconds_total | head -n 5\n\n# PromQL query in Prometheus: Calculate 5-minute CPU usage percentage:\n# 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)\n```",
+    "real_world_use_case": "A global ride-sharing platform ingests 200,000 metrics per second into Prometheus and millions of log events into OpenSearch. When a database latency spike occurs, Grafana dashboards highlight the affected microservice in red, and distributed tracing pinpoints a slow SQL query in seconds.",
+    "related_concepts": ["aws_cloudwatch_and_cloudtrail", "linux_log_management", "devops_deployment_strategies"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between Prometheus and the ELK Stack?",
+        "answer": "Prometheus is a time-series metrics monitoring and alerting system designed for numerical data (CPU%, memory, request rate) collected via a pull model. The ELK Stack is a centralized logging system designed for text-heavy event logs and full-text search collected via a push model."
+      },
+      {
+        "question": "Does Prometheus use a push or pull model to collect metrics?",
+        "answer": "Prometheus primarily uses a Pull Model; it actively scrapes HTTP /metrics endpoints exposed by targets at configured scrape intervals. For short-lived batch jobs that terminate before a scrape can occur, the Prometheus Pushgateway provides a push bridge."
+      }
+    ],
+    "troubleshooting_guidance": "If Prometheus shows a target as 'DOWN': Check if the target's exporter process (e.g., `node_exporter`) is running (`systemctl status node_exporter`), verify port 9100 is accessible, and check firewall rules.",
+    "patterns": [
+      "what is prometheus and grafana monitoring",
+      "explain the 3 pillars of observability metrics logs traces",
+      "how does the elk stack work for logging",
+      "difference between push and pull model in monitoring",
+      "how to write promql queries in prometheus"
+    ],
+    "responses": [
+      "### Monitoring & Logging (Prometheus, Grafana, ELK)\n\n**Definition**: The observability stack providing real-time system visibility, alerting, and log search.\n\n#### 1. The 3 Pillars of Observability\n• **Metrics**: Numeric time-series measurements (CPU, RAM, RPS). **Prometheus** (pulls metrics) + **Grafana** (visual dashboards).\n• **Logs**: Timestamped event records. **ELK/EFK Stack** (Elasticsearch, Fluentd/Logstash, Kibana) for centralized full-text log search.\n• **Traces**: End-to-end request latency tracking through microservices (Jaeger, OpenTelemetry).\n\n#### 2. Prometheus Pull Model\nPrometheus actively scrapes HTTP `/metrics` endpoints every 15s to monitor health and trigger alertmanager notifications."
+    ]
+  },
+  {
+    "tag": "devops_deployment_strategies",
+    "domain": "devops",
+    "topic_name": "Modern Application Deployment Strategies",
+    "difficulty_level": "advanced",
+    "definition": "Deployment strategies are structured methodologies used by DevOps engineers to release new software versions into production environments while minimizing downtime and risk.",
+    "detailed_explanation": "The 4 Core Deployment Strategies:\n\n1. Recreate Deployment:\n• Terminates version 1 completely before booting version 2.\n• Downtime: Yes (during the shutdown and boot gap).\n• Best for: Development environments, batch processors, or incompatible database schema upgrades.\n\n2. Rolling Deployment (Default in Kubernetes):\n• Gradually replaces instances of the old version with the new version one by one or in small batches.\n• Downtime: Zero downtime.\n• Key Parameters: `maxSurge` (how many extra pods can run during rollout) and `maxUnavailable` (how many pods can be unavailable).\n\n3. Blue-Green Deployment:\n• Two identical physical or virtual production environments exist: 'Blue' runs current live production; 'Green' runs the newly deployed version.\n• Testing: Thorough smoke testing executed directly on the Green environment.\n• Switch: The Router / Load Balancer instantly flips 100% of traffic from Blue to Green.\n• Rollback: Instantaneous (simply point the load balancer back to Blue).\n• Cost: Requires double the computing infrastructure during deployment.\n\n4. Canary Deployment:\n• Deploys the new version to a tiny subset of users (e.g., 5% of traffic routed to Canary while 95% goes to stable version).\n• Evaluation: Automated metrics monitoring (error rates, latency) over 15-30 minutes.\n• Progression: If metrics stay healthy, traffic gradually shifts (5% $\\rightarrow$ 25% $\\rightarrow$ 50% $\\rightarrow$ 100%). If error rates spike, traffic instantly reverts to stable.",
+    "how_it_works": "In a Canary deployment using an Application Load Balancer or Service Mesh (Istio), weighted routing rules direct 95% of incoming user requests to the stable version and 5% to the canary container fleet. Prometheus watches error rate metrics; if 5xx errors exceed 1%, an automated webhook rolls back the deployment.",
+    "practical_example": "Executing a Kubernetes Rolling Update and managing rollbacks via CLI:\n```bash\n# 1. Update container image triggering a Rolling Update\nkubectl set image deployment/webapp webapp=myapp:v2.0.0\n\n# 2. Monitor rollout status in real-time\nkubectl rollout status deployment/webapp\n\n# 3. View rollout history\nkubectl rollout history deployment/webapp\n\n# 4. Instantly roll back to previous version if errors occur\nkubectl rollout undo deployment/webapp\n```",
+    "real_world_use_case": "A global streaming service releases a major recommendation engine update. They use Canary Deployment to expose only 2% of users in Australia to the new release. Synthetic error monitoring verifies latency is stable before rolling out worldwide.",
+    "related_concepts": ["devops_cicd_concepts", "devops_kubernetes_objects", "aws_load_balancers"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between Blue-Green Deployment and Canary Deployment?",
+        "answer": "In Blue-Green Deployment, an entire duplicate production environment is deployed and tested, and 100% of user traffic is flipped all at once via the load balancer. In Canary Deployment, the new version is exposed to a small percentage of real users (e.g., 5%) while monitoring error metrics, gradually ramping up to 100%."
+      },
+      {
+        "question": "What is the primary advantage of Blue-Green deployment?",
+        "answer": "Zero downtime and instantaneous, risk-free rollback: if the new Green environment has a critical bug, you can revert 100% of traffic back to the running Blue environment in seconds simply by updating the load balancer target group."
+      }
+    ],
+    "troubleshooting_guidance": "If a Kubernetes rolling update is stuck: Run `kubectl rollout status deployment/<name>` and `kubectl describe deployment/<name>`. Common causes include failing Readiness Probes, image pull errors (`ImagePullBackOff`), or lack of available node capacity.",
+    "patterns": [
+      "what are deployment strategies in devops",
+      "difference between blue green deployment and canary deployment",
+      "how does rolling update work in kubernetes",
+      "what is a recreate deployment strategy",
+      "how to perform zero downtime deployments"
+    ],
+    "responses": [
+      "### Modern Application Deployment Strategies\n\n**Definition**: The architectural release patterns ensuring zero downtime and rapid, risk-free rollbacks.\n\n#### 1. The 4 Main Strategies\n• **Recreate**: Kill v1, then boot v2. (Has downtime; cheapest).\n• **Rolling Update**: Incrementally replace pods one by one. (Zero downtime; standard in Kubernetes).\n• **Blue-Green**: Two identical full environments. Instant cutover of 100% traffic via Load Balancer. **Instant rollback**.\n• **Canary**: Expose new code to **5% of real users**; monitor error metrics before ramping up to 100%.\n\n#### 2. Kubernetes Instant Rollback\n`kubectl rollout undo deployment/<name>` immediately reverts to the previous working replica set!"
+    ]
+  }
+]
+

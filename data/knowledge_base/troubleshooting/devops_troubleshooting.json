@@ -1,0 +1,119 @@
+[
+  {
+    "tag": "troubleshoot_docker_container_not_starting",
+    "domain": "troubleshooting",
+    "topic_name": "Troubleshooting Docker Container Not Starting",
+    "difficulty_level": "intermediate",
+    "definition": "Diagnosing why a Docker container exits immediately upon launch, crashes in a loop (CrashLoopBackOff), or terminates with specific exit codes.",
+    "detailed_explanation": "1. Common Docker Exit Codes & Root Causes:\n• **Exit Code 0**: Container exited cleanly. Occurs when the PID 1 process finishes its task (e.g., launching an image with default `CMD [\"bash\"]` without an interactive terminal `-it`).\n• **Exit Code 1**: Application-level failure (unhandled exception, missing application configuration file, invalid database connection string).\n• **Exit Code 127**: Command not found. The specified `ENTRYPOINT` or `CMD` binary does not exist inside the image filesystem or is not in `$PATH`.\n• **Exit Code 137 (SIGKILL 128+9)**: Container was forcefully killed. Almost always caused by the Linux host **OOM (Out Of Memory) Killer** when the container exceeded its configured memory limit (`--memory`).\n• **Exit Code 139 (SIGSEGV 128+11)**: Segmentation fault inside a compiled binary.\n\n2. Other Common Startup Blocks:\n• **Port Conflict**: `driver failed programming external connectivity ... bind: address already in use` (another service is already listening on the host port).\n• **Permission Denied on Mounted Volumes**: Container runs as a non-root user (e.g., `USER node`) and tries to write to a host volume owned by `root`.",
+    "how_it_works": "1. Check container status: `docker ps -a`. 2. Retrieve logs: `docker logs <container_id>`. 3. Check exit metadata: `docker inspect <container_id> --format='{{.State.ExitCode}} {{.State.OOMKilled}}'`. 4. Debug interactively by overriding entrypoint: `docker run -it --entrypoint /bin/sh <image>`.",
+    "practical_example": "Essential CLI commands to diagnose container startup failures:\n```bash\n# 1. View recently exited containers and their exit codes\ndocker ps -a --filter \"status=exited\"\n\n# 2. View container application logs\ndocker logs --tail 100 <container_id>\n\n# 3. Check if container was terminated by Out-Of-Memory (OOM) killer\ndocker inspect <container_id> --format='ExitCode: {{.State.ExitCode}}, OOMKilled: {{.State.OOMKilled}}'\n\n# 4. Check for port conflicts on host\nsudo ss -tulpn | grep :8080\n\n# 5. Launch container interactively with shell to inspect internal files\ndocker run -it --entrypoint /bin/sh my-app:latest\n```",
+    "real_world_use_case": "A newly deployed microservice container keeps exiting immediately. Running `docker inspect` reveals `ExitCode: 137, OOMKilled: true`. SRE checks the Docker Compose file and finds `mem_limit: 256m`, but the Java Spring Boot application JVM was configured with `-Xmx512m`. Aligning the container memory allocation with JVM settings fixes the startup crash.",
+    "related_concepts": ["devops_docker_architecture", "devops_images_and_containers", "troubleshoot_memory_utilization_issues"],
+    "interview_questions": [
+      {
+        "question": "What does Exit Code 137 mean when inspecting an exited Docker container, and how do you confirm the cause?",
+        "answer": "Exit code 137 indicates the container process was killed by Linux signal 9 (SIGKILL: 128 + 9). The most common reason is the Linux kernel Out-Of-Memory (OOM) killer terminating the process because it exceeded its container memory limit. You can confirm this by running `docker inspect <container> --format '{{.State.OOMKilled}}'`, which returns 'true' if OOM-killed."
+      }
+    ],
+    "troubleshooting_guidance": "Follow the 4-step container startup triage: (1) Run `docker ps -a` to find the exact exit code. (2) Run `docker logs <id>` to check for application crash stack traces. (3) Run `docker inspect <id>` to check `OOMKilled` status. (4) If it exits code 0, ensure your container command runs in the foreground (e.g. `nginx -g 'daemon off;'` instead of backgrounding).",
+    "patterns": [
+      "how to troubleshoot docker container not starting",
+      "why does my docker container exit immediately",
+      "what does docker exit code 137 mean",
+      "how to fix docker crashloopbackoff and exit code 1",
+      "how to debug docker container exited with code 0"
+    ],
+    "responses": [
+      "### Troubleshooting Docker Container Not Starting\n\n**Definition**: The standard diagnosis procedure to resolve container startup failures, immediate exits, and crash loops.\n\n#### 1. Understand the Exit Code\n• **`Exit Code 0`**: Container finished successfully and stopped. Occurs if you didn't pass a long-running foreground command (e.g. running `bash` without `-it`).\n• **`Exit Code 1`**: Application crash. Check application logs for unhandled exceptions or missing configuration files.\n• **`Exit Code 127`**: Command not found. The `CMD` or `ENTRYPOINT` binary does not exist in the container image.\n• **`Exit Code 137`**: **OOM Killed** (Out Of Memory). Container was forcefully terminated because it exceeded its memory limit!\n\n#### 2. Diagnostic Commands\n```bash\n# Check container exit code & OOM status\ndocker inspect <container_id> --format='ExitCode: {{.State.ExitCode}}, OOMKilled: {{.State.OOMKilled}}'\n\n# Read last 100 log lines\ndocker logs --tail 100 <container_id>\n\n# Override entrypoint to explore container filesystem interactively\ndocker run -it --entrypoint /bin/sh <image_name>\n```\n\n#### 3. Common Fixes\n• Foreground execution: Ensure servers run in foreground (e.g., `nginx -g 'daemon off;'`).\n• Increase memory limits: Adjust `--memory` or Docker Compose `mem_limit`."
+    ]
+  },
+  {
+    "tag": "troubleshoot_docker_image_build_failure",
+    "domain": "troubleshooting",
+    "topic_name": "Troubleshooting Docker Image Build Failures",
+    "difficulty_level": "intermediate",
+    "definition": "Diagnosing and remediating errors encountered during `docker build`, including failed RUN commands, missing build context files, cache invalidation issues, and registry rate limits.",
+    "detailed_explanation": "1. Common Docker Build Failure Causes:\n• **Missing Build Context & Huge Context Size**: Running `docker build .` without a `.dockerignore` file sends entire gigabyte-sized `node_modules/`, `.git/`, and virtualenv directories to the Docker daemon, causing timeouts or 'no space left on device'.\n• **Failing `RUN` Instructions**: Package manager errors (`apt-get`, `yum`, `npm install`, `pip install`) caused by upstream network timeouts, missing dependencies, or missing compiler tools (like gcc/make on Alpine base images).\n• **Stale Cache Pitfall**: Using cached `RUN apt-get update` layers when repository URLs have rotated or packages have updated, leading to 404 errors during `apt-get install`.\n• **Docker Hub Rate Limiting**: HTTP `429 Too Many Requests: You have reached your pull rate limit` on `FROM` base image pulls for unauthenticated accounts.\n• **Multi-Stage Build Copy Path Mismatch**: Using `COPY --from=builder /app/build /usr/share/nginx/html` where the build artifact was created in a different subfolder.",
+    "how_it_works": "Execute `docker build --progress=plain --no-cache` to view full unbuffered output of every build step. If a step fails, launch a container from the last successful intermediate image layer to test commands manually.",
+    "practical_example": "Essential commands to troubleshoot image builds:\n```bash\n# 1. Build with plain unbuffered logs and without cache\ndocker build --progress=plain --no-cache -t myapp:debug .\n\n# 2. Check and clean up Docker disk space\ndocker system df\ndocker builder prune -f\n\n# 3. Example .dockerignore to reduce build context size\ncat << 'EOF' > .dockerignore\n.git\nnode_modules\n*.log\n.env\nEOF\n\n# 4. Correct pattern for package installs in Dockerfile\n# RUN apt-get update && apt-get install -y --no-install-recommends \\\n#     curl ca-certificates \\\n#  && rm -rf /var/lib/apt/lists/*\n```",
+    "real_world_use_case": "A CI/CD Docker build fails during `pip install -r requirements.txt` with error `fatal error: Python.h: No such file or directory`. SRE checks the Dockerfile, sees `FROM python:3.11-alpine`. A C-extension dependency (psycopg2) requires compilation headers. Switching to `python:3.11-slim` or adding `apk add --no-cache build-base postgresql-dev` resolves the build failure.",
+    "related_concepts": ["devops_dockerfile_and_compose", "devops_images_and_containers", "devops_docker_architecture"],
+    "interview_questions": [
+      {
+        "question": "Why is it critical to chain 'apt-get update' and 'apt-get install' in the same RUN command in a Dockerfile?",
+        "answer": "If separated into two separate RUN commands, Docker caches the layer created by 'apt-get update'. When you later modify the 'apt-get install' command, Docker reuses the cached update layer instead of refreshing repository package lists, leading to 404 Not Found errors or installing outdated packages."
+      }
+    ],
+    "troubleshooting_guidance": "Checklist: (1) Add `.dockerignore` to keep context small. (2) Run with `--progress=plain` to reveal the exact command and line number that failed. (3) Chain update and install steps with cache cleanup (`rm -rf /var/lib/apt/lists/*`). (4) For Alpine images, verify whether missing C compilation tools (`build-base`, `gcc`) caused package install failures.",
+    "patterns": [
+      "how to troubleshoot docker image build failure",
+      "why does docker build fail at run command",
+      "how to fix docker build error code 1",
+      "how to view detailed logs during docker build",
+      "how to reduce huge docker build context size"
+    ],
+    "responses": [
+      "### Troubleshooting Docker Image Build Failures\n\n**Definition**: Techniques to debug and resolve errors during Dockerfile compilation and image assembly.\n\n#### 1. Top Build Failure Causes\n• **Missing Dependencies in Minimal Base**: Alpine images (`alpine`) lack `gcc`, `make`, or standard glibc headers. Add `apk add --no-cache build-base` or switch to `-slim` base images.\n• **Huge Build Context**: Forgetting `.dockerignore` sends your entire `node_modules` or `.git` directory to the daemon, causing slow builds and out-of-disk crashes.\n• **Docker Hub 429 Rate Limit**: Docker Hub limits unauthenticated pulls to 100 per 6 hours. Log in with `docker login` or use AWS ECR / Google Artifact Registry.\n• **Stale Cache**: Cached `apt-get update` causing 404s on newer packages.\n\n#### 2. Diagnostic Commands\n```bash\n# Build with full plain text logs (bypasses terminal suppression)\ndocker build --progress=plain --no-cache -t app:test .\n\n# Free up build cache and unused image layers\ndocker builder prune -f\ndocker system prune -a\n```\n\n#### 3. Best Practice Dockerfile Pattern\nAlways combine update, install, and cache cleanup in a single `RUN` layer:\n```dockerfile\nRUN apt-get update && apt-get install -y --no-install-recommends \\\n    curl jq \\\n && rm -rf /var/lib/apt/lists/*\n```"
+    ]
+  },
+  {
+    "tag": "troubleshoot_jenkins_pipeline_failure",
+    "domain": "troubleshooting",
+    "topic_name": "Troubleshooting Jenkins Pipeline Failures",
+    "difficulty_level": "intermediate",
+    "definition": "A systematic triage approach to diagnose and resolve Jenkins CI pipeline execution failures, build agent disconnects, Groovy sandbox errors, and credential retrieval issues.",
+    "detailed_explanation": "1. Common Jenkins Failure Categories:\n• **Build Agent Offline / Unreachable**: The controller cannot communicate with the agent node. Causes: agent machine stopped, SSH credentials expired, Java version mismatch between controller and agent, or agent disk space full (`/var/lib/jenkins`).\n• **Groovy Script Security Approval**: Declarative or Scripted pipeline fails with `org.jenkinsci.plugins.scriptsecurity.sandbox.RejectedAccessException`. A Jenkins administrator must explicitly approve the method under `Manage Jenkins -> In-process Script Approval`.\n• **Missing Tools / Environment PATH**: Pipeline commands (`mvn`, `docker`, `npm`, `kubectl`) fail with `command not found` because the Jenkins agent's environment PATH does not include the tool directory, or the tool was not configured in `Global Tool Configuration`.\n• **Credential Authorization Failures**: Pipeline fails in `withCredentials` block due to expired GitHub PAT tokens, invalid AWS credentials, or incorrect credential ID string.\n• **Workspace Disk Exhaustion**: Jobs fail with `No space left on device` because previous build artifacts, Docker images, and uncleaned workspaces accumulated on the build node.",
+    "how_it_works": "1. Check the Console Output timestamped logs. 2. Verify agent node health under Manage Jenkins -> Nodes. 3. SSH into the agent and test commands manually as the `jenkins` user.",
+    "practical_example": "Diagnostic CLI commands for Jenkins agent troubleshooting:\n```bash\n# 1. Check disk space on Jenkins agent workspace\ndf -h /var/lib/jenkins\n\n# 2. Test running commands as the jenkins system user\nsudo -u jenkins -i\nwhich docker\nwhich mvn\n\n# 3. Clean up stale workspaces in pipeline using post block\n# post {\n#   always {\n#     cleanWs()\n#   }\n# }\n\n# 4. Check Jenkins agent systemd service logs\njournalctl -u jenkins -n 50 --no-pager\n```",
+    "real_world_use_case": "A company's continuous deployment pipeline fails abruptly at the `Docker Build & Push` stage with `docker: command not found`. SRE logs into the Jenkins agent node, verifies Docker is installed, and discovers the `jenkins` user is not part of the `docker` group and lacks `/usr/bin/docker` in its default system PATH. Adding `sudo usermod -aG docker jenkins` and restarting the agent service resolves the pipeline failure.",
+    "related_concepts": ["devops_jenkins_architecture", "devops_jenkins_pipelines", "devops_cicd_concepts"],
+    "interview_questions": [
+      {
+        "question": "How do you troubleshoot a Jenkins pipeline that fails with 'Scripts not permitted to use method'?",
+        "answer": "This error occurs because Jenkins executes pipeline Groovy code inside a restricted sandbox for security. To resolve it, a Jenkins administrator must navigate to 'Manage Jenkins' -> 'In-process Script Approval' and review and approve the specific method call, or refactor the pipeline to use standard built-in Declarative pipeline steps."
+      }
+    ],
+    "troubleshooting_guidance": "Checklist: (1) Review the exact error step in Blue Ocean or Console Output. (2) Check agent node disk space and memory. (3) Verify tool paths in `environment { PATH = \"/usr/local/bin:$PATH\" }`. (4) Ensure the `cleanWs()` step is invoked in pipeline `post { always { ... } }` to avoid disk exhaustion.",
+    "patterns": [
+      "how to troubleshoot jenkins pipeline failure",
+      "why does jenkins build fail with command not found",
+      "how to fix jenkins agent offline error",
+      "how to resolve in-process script approval in jenkins",
+      "how to fix jenkins no space left on device"
+    ],
+    "responses": [
+      "### Troubleshooting Jenkins Pipeline Failures\n\n**Definition**: The standard troubleshooting procedure to diagnose Jenkins build errors, agent drops, and syntax failures.\n\n#### 1. Top Failure Modes\n• **Command Not Found**: The build tool (`docker`, `mvn`, `npm`) is not in the `jenkins` user's `$PATH`. Configure it under **Global Tool Configuration** or add it to the pipeline `environment` block.\n• **Agent Offline / Disconnected**: Agent disk is 100% full, SSH key expired, or Java versions differ between Controller and Agent. Check **Manage Jenkins -> Nodes -> Agent Logs**.\n• **RejectedAccessException**: Groovy script attempted an unapproved method call. Go to **Manage Jenkins -> In-process Script Approval** to approve it.\n• **No Space Left on Device**: Build agent ran out of disk. Add `cleanWs()` to the pipeline `post` block to auto-delete workspaces after each run.\n\n#### 2. Diagnostic Steps\n```bash\n# Check disk space on Jenkins agent\ndf -h /var/lib/jenkins\n\n# Switch to jenkins user to test permissions and commands\nsudo -u jenkins -i\nwhich docker\n```\n\n#### 3. Pipeline Best Practice\nAlways add workspace cleanup in your Jenkinsfile:\n```groovy\npost {\n    always {\n        cleanWs()\n    }\n}\n```"
+    ]
+  },
+  {
+    "tag": "troubleshoot_cicd_deployment_failure",
+    "domain": "troubleshooting",
+    "topic_name": "Troubleshooting CI/CD Deployment Failures",
+    "difficulty_level": "intermediate",
+    "definition": "Diagnosing and remediating failed automated deployments to Kubernetes, EC2, ECS, or serverless production environments, including rollback strategies.",
+    "detailed_explanation": "1. Primary Deployment Failure Modes:\n• **Secret & Variable Mismatches**: Expired cloud access tokens, missing environment variables (`DB_PASSWORD`, `API_KEY`), or wrong target environment variables injected during the deployment stage.\n• **Kubernetes Rollout Timeouts**: Deployment halts during `kubectl rollout status` because new pods are stuck in `ImagePullBackOff` (invalid image tag or missing registry credentials), `CrashLoopBackOff` (application crash), or failing `readinessProbe`.\n• **Database Migration Failures**: Schema migration tool (`alembic`, `flyway`, `prisma`) locks database tables, encounters a conflicting migration, or fails due to insufficient database user permissions, aborting the release pipeline.\n• **Health Check & Traffic Drain Failures**: Load balancer marks newly deployed instances or containers as unhealthy because the health check endpoint path is wrong, response code is 500, or the application takes longer to warm up than the health check grace period.\n\n2. Rollback Strategies:\n• **Kubernetes Instant Rollback**: `kubectl rollout undo deployment/<name>` reverts immediately to the previous revision.\n• **Blue/Green Switchback**: Reroute traffic back to the green/idle environment at the load balancer level.\n• **Canary Abort**: Reset traffic routing percentage to 0% for the canary release when error rate alerts trigger.",
+    "how_it_works": "1. Inspect CI/CD pipeline stage logs. 2. Inspect cluster/orchestrator events (`kubectl describe pod`, `aws ecs describe-tasks`). 3. Check application logs for startup crashes. 4. Execute immediate rollback if production traffic is degraded.",
+    "practical_example": "Essential CLI commands for deployment triage and rollback:\n```bash\n# 1. Check Kubernetes deployment rollout status with timeout\nkubectl rollout status deployment/web-app --timeout=60s\n\n# 2. View rollout revision history\nkubectl rollout history deployment/web-app\n\n# 3. Immediately undo deployment to previous working revision\nkubectl rollout undo deployment/web-app\n\n# 4. Describe pods to inspect failure events (e.g. ImagePullBackOff)\nkubectl describe pods -l app=web-app\n\n# 5. Check logs of failing deployment pods\nkubectl logs -l app=web-app --previous --tail=50\n```",
+    "real_world_use_case": "A CI/CD deployment pipeline to Kubernetes fails during a release. The pipeline times out after 10 minutes at `kubectl rollout status`. SRE inspects the pods using `kubectl describe pod` and observes `ErrImagePull: rpc error: code = Unknown desc = Error response from daemon: repository aws_account.dkr.ecr.us-east-1.amazonaws.com/api not found`. The CI build job had tagged the image with git commit hash `a1b2c3d`, but the deployment manifest referenced `a1b2c3e` due to an uncommitted merge commit. Correcting the tag in the deployment manifest restores the deployment.",
+    "related_concepts": ["devops_deployment_strategies", "devops_kubernetes_objects", "devops_cicd_concepts"],
+    "interview_questions": [
+      {
+        "question": "What automated safeguards should be included in a CI/CD pipeline to prevent a broken deployment from taking down production?",
+        "answer": "1. Automated Readiness Probes to ensure traffic is only routed after containers are healthy. 2. Rolling Updates with maxUnavailable: 0 to ensure capacity never drops below 100%. 3. Automated Rollback (e.g., 'kubectl rollout undo' or Canary rollbacks based on Prometheus error rate alerts). 4. Automated Canary analysis or Blue/Green environments for instant traffic switching."
+      }
+    ],
+    "troubleshooting_guidance": "Checklist: (1) Check image pull secrets and image tags in ECR/Docker Hub. (2) Check application logs for database migration crashes. (3) Check readiness probe parameters (give slow-starting apps an adequate `initialDelaySeconds`). (4) If production is impacted, execute an immediate rollback (`kubectl rollout undo`) before root-cause debugging.",
+    "patterns": [
+      "how to troubleshoot cicd deployment failure",
+      "why did my automated deployment fail in kubernetes",
+      "how to rollback a failed deployment in kubernetes",
+      "how to debug imagepullbackoff in deployment pipeline",
+      "how to troubleshoot failed release in production"
+    ],
+    "responses": [
+      "### Troubleshooting CI/CD Deployment Failures\n\n**Definition**: The standard protocol to triage, debug, and safely roll back automated deployment failures.\n\n#### 1. Top Failure Reasons\n• **Kubernetes Pod Issues**: Pods stuck in `ImagePullBackOff` (wrong image tag or expired registry pull secret) or `CrashLoopBackOff` (failing startup/readiness probes).\n• **Database Migration Crash**: Migration script failed or locked tables, causing deployment stage to abort.\n• **Health Check Timeout**: Application takes 45 seconds to initialize, but load balancer health check timed out after 15 seconds.\n• **Missing Secrets**: Environment variables or secrets not populated in the new environment.\n\n#### 2. Immediate Rollback Commands\n```bash\n# Inspect Kubernetes deployment rollout status\nkubectl rollout status deployment/<app-name>\n\n# Roll back immediately to the previous revision\nkubectl rollout undo deployment/<app-name>\n\n# Describe pods to see why new release failed\nkubectl describe pods -l app=<app-name>\n```\n\n#### 3. Best Practice: Automated Rollback\nAlways wrap deployment steps in automated rollback triggers in your CI/CD configuration so failures revert traffic without human intervention!"
+    ]
+  }
+]
+

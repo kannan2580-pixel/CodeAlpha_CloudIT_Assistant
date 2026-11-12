@@ -1,0 +1,168 @@
+[
+  {
+    "tag": "networking_firewalls",
+    "domain": "networking",
+    "topic_name": "Firewalls (Stateful, Stateless, and Next-Gen)",
+    "difficulty_level": "intermediate",
+    "definition": "A firewall is a network security system that monitors and controls incoming and outgoing network traffic based on predetermined security rules, creating a barrier between trusted and untrusted networks.",
+    "detailed_explanation": "Firewall Evolution & Types:\n\n1. Packet-Filtering Firewalls (Stateless - Layer 3/4):\n• Evaluates individual packets in isolation against static rules (Source IP, Destination IP, Protocol, Port).\n• No memory of connection state (must explicitly allow return traffic).\n• Extremely fast, but vulnerable to IP spoofing.\n\n2. Stateful Inspection Firewalls (Layer 4):\n• Tracks active TCP handshakes and UDP flows in a dynamic State Table.\n• Automatically permits return response traffic for authorized outbound connections without opening inbound ports.\n\n3. Next-Generation Firewalls (NGFW - Layer 7):\n• Deep Packet Inspection (DPI): Analyzes actual application payloads rather than trusting port numbers alone (e.g., detects BitTorrent traffic hiding on port 443).\n• Integrates Intrusion Detection/Prevention Systems (IDS/IPS), TLS/SSL decryption, malware sandboxing, and identity-aware user policies.\n\n4. Web Application Firewalls (WAF):\n• Operates at Layer 7 specifically inspecting HTTP/HTTPS traffic to block web exploits (SQL Injection, Cross-Site Scripting / XSS, CSRF).",
+    "how_it_works": "When an incoming packet hits the firewall: (1) Check state table; if it belongs to an established connection, bypass rule checks and forward immediately. (2) If it is a new connection, evaluate firewall rules sequentially from top to bottom. (3) If a match occurs, execute Action (ACCEPT, DROP, or REJECT). (4) If no rule matches, apply the Default Deny policy.",
+    "practical_example": "Inspecting Linux iptables stateful rules via CLI:\n```bash\n# Show iptables filter table with packet counters\nsudo iptables -L -n -v\n\n# Add stateful rule allowing established traffic\nsudo iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT\n```",
+    "real_world_use_case": "An enterprise deploys a cluster of Next-Gen Firewalls at its corporate internet gateway to inspect all outbound employee traffic, decrypt TLS sessions to scan for malware downloads, and prevent exfiltration of intellectual property.",
+    "related_concepts": ["networking_vpn_technologies", "aws_security_groups_and_nacls", "linux_security_fundamentals"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between a Packet-Filtering Firewall and a Stateful Inspection Firewall?",
+        "answer": "A Packet-Filtering (stateless) firewall inspects each packet in complete isolation against static IP/port rules without tracking connection context. A Stateful firewall maintains an in-memory state table tracking active handshakes; once an outbound connection is permitted, all return traffic is automatically approved."
+      },
+      {
+        "question": "What is the difference between DROP and REJECT in firewall rules?",
+        "answer": "DROP silently discards the packet with zero response, leaving the sender to wait for a timeout (preferred for security because it reveals nothing to port scanners). REJECT discards the packet and sends an active rejection error back to the sender (e.g., TCP RST or ICMP Port Unreachable)."
+      }
+    ],
+    "troubleshooting_guidance": "If a service is running locally on port 443 but cannot be reached remotely: Test locally with `curl http://127.0.0.1:443`. If local curl works, check host firewall (`sudo ufw status` or `iptables -L`) and intermediate network security group rules.",
+    "patterns": [
+      "how does a network firewall work",
+      "difference between stateful and stateless firewall",
+      "what is a next generation firewall ngfw",
+      "difference between drop and reject in firewalls",
+      "what does a web application firewall waf do"
+    ],
+    "responses": [
+      "### Firewalls (Stateful, Stateless & Next-Gen)\n\n**Definition**: The primary perimeter barrier filtering network packets based on security rules.\n\n#### 1. Core Categories\n• **Stateless Packet Filter**: Inspects packets in isolation (Source/Dest IP and Port). No connection memory.\n• **Stateful Inspection**: Maintains an internal **State Table**. Outbound connections automatically allow return traffic. Standard in modern firewalls.\n• **Next-Gen Firewall (NGFW)**: Inspects **Layer 7 application payloads** (Deep Packet Inspection), blocks malware, and integrates IDS/IPS.\n• **WAF (Web Application Firewall)**: Defends against web-specific attacks (**SQLi, XSS, CSRF**).\n\n#### 2. Golden Rule: DROP vs REJECT\n• **DROP**: Silently discards packet (attacker times out; hides server existence).\n• **REJECT**: Actively sends back a TCP RST or ICMP Port Unreachable."
+    ]
+  },
+  {
+    "tag": "networking_vpn_technologies",
+    "domain": "networking",
+    "topic_name": "Virtual Private Networks (VPNs) and Tunneling",
+    "difficulty_level": "intermediate",
+    "definition": "A Virtual Private Network (VPN) creates an encrypted, secure tunnel over an untrusted public network (the internet) to extend a private corporate network across remote locations.",
+    "detailed_explanation": "1. VPN Architecture Models:\n• Site-to-Site VPN: Connects two permanent, static networks across the internet (e.g., connecting a branch office or on-premises data center to an AWS VPC).\n• Remote Access / Client-to-Site VPN: Allows individual remote employees (telecommuters) to connect securely to the internal corporate network from laptops using VPN client software.\n\n2. Key VPN Protocols:\n• IPsec (Internet Protocol Security):\n  - Operates at Layer 3 (Network Layer).\n  - Two modes: Tunnel Mode (encrypts entire original IP packet and adds a new IP header) and Transport Mode (encrypts only the payload, keeps original IP header).\n  - Protocols: Authentication Header (AH) for integrity; Encapsulating Security Payload (ESP) for encryption and integrity; IKE (Internet Key Exchange) on UDP 500/4500.\n• OpenVPN: Open-source protocol operating over SSL/TLS (UDP/TCP).\n• WireGuard: Ultra-modern, high-speed, lightweight VPN utilizing modern cryptography (ChaCha20, Curve25519) running directly in the Linux kernel.",
+    "how_it_works": "When sending traffic across an IPsec tunnel: (1) The client encapsulator captures the private packet (`10.0.1.5` $\\rightarrow$ `10.0.2.10`). (2) Encrypts the entire packet using AES-256. (3) Wraps the ciphertext in a new public IP packet (`203.0.113.1` $\\rightarrow$ `198.51.100.5`) and transmits across the internet. (4) The receiving VPN gateway decrypts the payload and delivers the plaintext packet to the destination internal server.",
+    "practical_example": "Checking WireGuard VPN tunnel status in Linux:\n```bash\nsudo wg show\n# interface: wg0\n#   public key: aB3cD...=\n#   listening port: 51820\n# peer: xY1z...\n#   endpoint: 198.51.100.25:51820\n#   allowed ips: 10.100.0.0/24\n#   latest handshake: 42 seconds ago\n#   transfer: 12.45 MiB received, 84.12 MiB sent\n```",
+    "real_world_use_case": "A healthcare provider establishes an IPsec Site-to-Site VPN between its hospital clinics and its AWS cloud infrastructure to securely transfer HIPAA-protected electronic patient records over encrypted private tunnels.",
+    "related_concepts": ["networking_firewalls", "networking_public_and_private_ip", "aws_vpc_architecture"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between IPsec Tunnel Mode and Transport Mode?",
+        "answer": "Transport Mode encrypts only the payload (Layer 4 and above) and preserves the original IP header; it is used for host-to-host communications. Tunnel Mode encrypts the entire original IP packet (header and payload) and wraps it inside a brand-new outer IP header; it is the standard used for Site-to-Site VPN gateways."
+      },
+      {
+        "question": "Why is WireGuard gaining popularity over OpenVPN and IPsec?",
+        "answer": "WireGuard is implemented directly in the Linux kernel with less than 4,000 lines of code (compared to 100,000+ for OpenVPN/IPsec), offering instant connection establishment, significantly higher throughput, lower battery consumption, and modern fixed cryptographic algorithms."
+      }
+    ],
+    "troubleshooting_guidance": "If an IPsec VPN tunnel fails to establish (Phase 1 / IKE down): Verify that UDP port 500 (IKE) and UDP port 4500 (NAT-T) are allowed in all intermediate firewalls, and verify that the Pre-Shared Key (PSK) and IKE encryption ciphers match identically on both endpoints.",
+    "patterns": [
+      "what is a vpn and how does it work",
+      "difference between site to site vpn and client vpn",
+      "how does ipsec vpn tunneling work",
+      "difference between ipsec tunnel mode and transport mode",
+      "what is wireguard vpn in linux"
+    ],
+    "responses": [
+      "### Virtual Private Networks (VPNs) & Tunneling\n\n**Definition**: Encrypted communication tunnels crossing untrusted public networks to connect remote offices and users securely.\n\n#### 1. VPN Types\n• **Site-to-Site VPN**: Connects two static networks (e.g., Office Data Center $\\leftrightarrow$ AWS VPC).\n• **Remote Access (Client VPN)**: Secure software tunnel from an individual employee laptop to the corporate network.\n\n#### 2. Key Protocols\n• **IPsec (Layer 3)**: Enterprise standard utilizing IKE (UDP 500/4500) and ESP encryption. **Tunnel Mode** encrypts the entire packet.\n• **WireGuard**: Modern, kernel-native, ultra-fast VPN with minimal code footprint and modern cryptography."
+    ]
+  },
+  {
+    "tag": "networking_http_and_https",
+    "domain": "networking",
+    "topic_name": "HTTP, HTTPS, and the TLS/SSL Handshake",
+    "difficulty_level": "intermediate",
+    "definition": "Hypertext Transfer Protocol (HTTP) is the foundational application-layer protocol for the World Wide Web, and HTTPS is its secure variant encrypted with Transport Layer Security (TLS).",
+    "detailed_explanation": "1. HTTP Request Methods:\n• GET: Retrieve resource without side effects.\n• POST: Submit data to create a resource.\n• PUT: Replace an entire resource or create if non-existent.\n• PATCH: Partially update a resource.\n• DELETE: Remove a resource.\n• HEAD: Retrieve headers identical to GET without response body.\n• OPTIONS: Discover permitted HTTP methods (used in CORS pre-flight requests).\n\n2. HTTP Status Code Categories:\n• 1xx (Informational): Request received, continuing process (e.g., 101 Switching Protocols).\n• 2xx (Success): Action successfully received and understood (200 OK, 201 Created, 204 No Content).\n• 3xx (Redirection): Further action needed (301 Moved Permanently, 302 Found / Temporary, 304 Not Modified / Cache).\n• 4xx (Client Error): Problem on the client side (400 Bad Request, 401 Unauthorized, 403 Forbidden, 404 Not Found, 429 Too Many Requests).\n• 5xx (Server Error): Problem on the server side (500 Internal Server Error, 502 Bad Gateway, 503 Service Unavailable, 504 Gateway Timeout).\n\n3. TLS 1.3 Handshake (HTTPS over Port 443):\n• 1-RTT Handshake: Client Hello (supported ciphers, key share) $\\rightarrow$ Server Hello (chosen cipher, key share, digital certificate signed by Certificate Authority / CA) $\\rightarrow$ Client verifies certificate $\\rightarrow$ Symmetric session keys derived $\\rightarrow$ Encrypted application data exchange begins.",
+    "how_it_works": "Asymmetric encryption (RSA or ECDSA) is used solely during the initial TLS handshake to verify server identity and securely agree upon a shared secret. Once established, symmetric encryption (AES-256-GCM or ChaCha20) encrypts all data transfer due to its high computational speed.",
+    "practical_example": "Inspecting TLS handshake, certificate details, and HTTP headers with curl:\n```bash\ncurl -Iv https://www.google.com\n# * SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384\n# * Server certificate: *.google.com (issued by GTS CA 1C3)\n# > GET / HTTP/2\n# < HTTP/2 200\n```",
+    "real_world_use_case": "An e-commerce website requires HTTPS everywhere. A client browser verifies the merchant's TLS certificate against trusted root CAs installed in the OS, encrypting credit card numbers so attackers sniffing coffee shop Wi-Fi see only unintelligible ciphertext.",
+    "related_concepts": ["networking_common_ports_and_protocols", "networking_tcp_and_udp", "aws_load_balancers"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between an HTTP 502 Bad Gateway and an HTTP 504 Gateway Timeout?",
+        "answer": "An HTTP 502 Bad Gateway means a proxy or load balancer received an invalid or crashed response (or TCP reset) from the upstream application server. An HTTP 504 Gateway Timeout means the proxy or load balancer contacted the upstream server, but the upstream server took longer to respond than the configured idle timeout threshold."
+      },
+      {
+        "question": "Why does HTTPS use both asymmetric and symmetric encryption?",
+        "answer": "Asymmetric encryption (public/private keys) is used only during the initial handshake to authenticate the server's digital certificate and securely exchange a symmetric key. Symmetric encryption (shared secret) is then used for all actual payload data transfer because it is hundreds of times faster and less CPU-intensive."
+      }
+    ],
+    "troubleshooting_guidance": "If a browser displays 'Your connection is not private' (SSL Certificate Error): Check certificate expiration date using `openssl s_client -connect domain.com:443 -servername domain.com`, ensure the domain name matches the certificate's Common Name (CN) or Subject Alternative Names (SAN), and verify the intermediate certificate chain is installed.",
+    "patterns": [
+      "what is the difference between http and https",
+      "how does the tls ssl handshake work in https",
+      "what are http status codes 200 404 500 502 504",
+      "difference between 502 bad gateway and 504 gateway timeout",
+      "why does https use asymmetric and symmetric encryption"
+    ],
+    "responses": [
+      "### HTTP, HTTPS & The TLS Handshake\n\n**Definition**: **HTTP** (Port 80) is the plaintext web protocol; **HTTPS** (Port 443) encrypts HTTP via Transport Layer Security (TLS).\n\n#### 1. HTTP Status Code Quick Reference\n• **2xx (Success)**: `200 OK`, `201 Created`.\n• **3xx (Redirect)**: `301 Permanent`, `302 Temporary`, `304 Not Modified` (Cache).\n• **4xx (Client Error)**: `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.\n• **5xx (Server Error)**:\n  - **`500 Internal Error`**: App crashed / unhandled exception.\n  - **`502 Bad Gateway`**: Proxy (Nginx/ALB) received an invalid/closed response from the backend.\n  - **`504 Gateway Timeout`**: Upstream app took too long to respond.\n\n#### 2. The TLS Handshake Principle\nUses **Asymmetric Encryption** (public/private keys) to verify the certificate and exchange keys, then shifts to **Symmetric Encryption** (AES) for high-speed data transfer."
+    ]
+  },
+  {
+    "tag": "networking_load_balancing",
+    "domain": "networking",
+    "topic_name": "Network Load Balancing and Algorithms",
+    "difficulty_level": "intermediate",
+    "definition": "Load balancing is the method of distributing network traffic across a pool of backend servers (a server farm) to optimize resource utilization, maximize throughput, minimize response time, and prevent server overload.",
+    "detailed_explanation": "1. Load Balancer Operational Layers:\n• Layer 4 Load Balancing (Transport Layer):\n  - Operates purely on IP addresses and TCP/UDP ports.\n  - Does not decrypt or inspect packet payloads.\n  - High throughput (millions of packets/sec), ultra-low latency, low CPU usage.\n• Layer 7 Load Balancing (Application Layer):\n  - Operates on HTTP/HTTPS content (URLs, cookies, HTTP headers, query parameters).\n  - Terminates TLS/SSL; enables intelligent routing (e.g., `/images` to media servers, `/checkout` to transactional servers).\n\n2. Common Load Balancing Algorithms:\n• Round Robin: Requests distributed sequentially one-by-one across all servers.\n• Weighted Round Robin: Servers with more CPU/RAM receive proportionally more requests.\n• Least Connections: Directs new traffic to the server currently handling the fewest active connections (best for long-lived database or WebSocket sessions).\n• IP Hash: Calculates a hash of the client's IP address to map them consistently to the same backend server (session affinity / sticky sessions).\n• Least Response Time: Combines least connections with lowest server latency.\n\n3. Health Checks:\n• Periodically queries backend servers (e.g., `GET /healthcheck` every 10s).\n• If a server fails 3 consecutive checks, it is removed from the active pool until it recovers.",
+    "how_it_works": "DNS resolves the service domain to the VIP (Virtual IP) of the load balancer. Clients establish a connection with the VIP. The load balancer selects an active healthy backend server using its configured algorithm, translates the destination IP, and proxies or forwards the connection.",
+    "practical_example": "Configuring a basic Round Robin load balancer pool in Nginx (`/etc/nginx/nginx.conf`):\n```nginx\nupstream backend_servers {\n    server 10.0.1.10:80 weight=3;\n    server 10.0.1.11:80 weight=1;\n    server 10.0.1.12:80 backup;\n}\n\nserver {\n    listen 80;\n    location / {\n        proxy_pass http://backend_servers;\n        proxy_set_header X-Forwarded-For $remote_addr;\n    }\n}\n```",
+    "real_world_use_case": "A global banking portal uses Layer 7 load balancers to terminate TLS, apply sticky sessions via cookies so user login state is preserved on a single application server, and run health checks to isolate crashed application nodes.",
+    "related_concepts": ["networking_http_and_https", "aws_load_balancers", "networking_common_ports_and_protocols"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between Layer 4 and Layer 7 load balancing?",
+        "answer": "Layer 4 load balancing routes traffic based on TCP/UDP ports and IP addresses without inspecting the message contents, offering extreme speed and raw throughput. Layer 7 load balancing inspects the application payload (HTTP headers, URLs, cookies), enabling content-based routing, SSL termination, and security filtering."
+      },
+      {
+        "question": "What is Session Affinity (Sticky Sessions) and what is its drawback?",
+        "answer": "Sticky sessions bind a client's requests to the exact same backend server (using cookies or IP hashing). The drawback is that it can cause uneven load distribution, sending too much traffic to one server while other servers remain underutilized."
+      }
+    ],
+    "troubleshooting_guidance": "If a load balancer sends all traffic to only one server in a pool: (1) Check if sticky sessions (session affinity) are enabled. (2) Verify the health check status of the other servers (if failing, the load balancer removes them). (3) Check server weights in the upstream configuration.",
+    "patterns": [
+      "how does a load balancer work in networking",
+      "difference between layer 4 and layer 7 load balancing",
+      "what are common load balancing algorithms",
+      "what is round robin and least connections algorithm",
+      "what are sticky sessions in load balancing"
+    ],
+    "responses": [
+      "### Network Load Balancing & Algorithms\n\n**Definition**: Distributing incoming network traffic across multiple servers to prevent overload and ensure high availability.\n\n#### 1. Layer 4 vs Layer 7\n• **Layer 4 (Transport)**: Routes on IP and TCP/UDP ports. Ultra-fast, no packet inspection.\n• **Layer 7 (Application)**: Inspects HTTP headers, URLs, and cookies. Supports **path-based routing** (`/api` vs `/static`) and SSL termination.\n\n#### 2. Key Routing Algorithms\n• **Round Robin**: Sequential distribution.\n• **Least Connections**: Sends traffic to the server with fewest active connections (ideal for long-running database requests).\n• **IP Hash / Sticky Sessions**: Binds a user's IP/cookie to the same backend server."
+    ]
+  },
+  {
+    "tag": "networking_troubleshooting_methodology",
+    "domain": "networking",
+    "topic_name": "Network Troubleshooting Methodology (Ping, Traceroute, MTR, Tcpdump)",
+    "difficulty_level": "advanced",
+    "definition": "A structured, layer-by-layer diagnostic methodology using command-line diagnostic tools to isolate connectivity failures, high latency, packet loss, and routing issues.",
+    "detailed_explanation": "Network Diagnostic Arsenal:\n\n1. Layer 3 Reachability & ICMP:\n• `ping -c 5 <target>`: Measures round-trip time (RTT) and packet loss percentage.\n• If ping fails: Host is down, route is missing, or ICMP is blocked by a firewall.\n\n2. Path & Hop Analysis:\n• `traceroute <target>`: Sends packets with increasing TTL (Time to Live) values (TTL=1, 2, 3...) to identify every intermediate router hop along the path.\n• `mtr <target>` (My Traceroute): Combines `ping` and `traceroute` into a live, continuous diagnostic tool showing packet loss percentages at each hop.\n\n3. Packet Inspection:\n• `tcpdump -i eth0 -nn -s0 -v port 80`: Command-line packet sniffer capturing raw headers and payloads.\n• Wireshark: Graphical protocol analyzer for inspecting PCAP captures.\n\n4. Latency vs Jitter vs Packet Loss:\n• Latency: Total transit delay.\n• Jitter: Variability in packet arrival times (critical for voice/video).\n• Packet Loss: Dropped packets requiring retransmissions.",
+    "how_it_works": "Traceroute relies on the ICMP 'Time Exceeded in Transit' (Type 11) error. Router #1 receives a packet with TTL=1, decrements TTL to 0, drops the packet, and sends back an ICMP Time Exceeded message revealing its IP address. This repeats for subsequent hops until reaching the destination.",
+    "practical_example": "Diagnostic pipeline to isolate an external connection drop:\n```bash\n# 1. Run live MTR to identify which ISP hop is dropping packets\nmtr --report --report-cycles 10 8.8.8.8\n\n# 2. Capture TCP SYN packets on port 443 to verify handshake attempts\nsudo tcpdump -i any -nn 'tcp[tcpflags] & (tcp-syn) != 0 and port 443'\n```",
+    "real_world_use_case": "A cloud server cannot communicate with an external third-party API. The engineer runs `traceroute -T -p 443 api.stripe.com`, discovering the packets reach hop 6 (corporate ISP edge) and immediately drop, proving the issue is an upstream transit ISP fiber break rather than internal cloud misconfiguration.",
+    "related_concepts": ["networking_osi_model", "linux_networking_commands", "networking_common_ports_and_protocols"],
+    "interview_questions": [
+      {
+        "question": "How does traceroute work under the hood using TTL?",
+        "answer": "Traceroute sends packets with an initial TTL (Time to Live) of 1. The first router decrements TTL to 0, drops the packet, and returns an ICMP 'Time Exceeded' message revealing its IP. Traceroute increments TTL to 2, 3, etc., mapping every sequential router hop until the destination is reached."
+      },
+      {
+        "question": "If ping fails to an IP address, does that definitively prove the server or port is down?",
+        "answer": "No. Many cloud providers (including AWS default Security Groups), enterprise firewalls, and modern OS hosts intentionally block ICMP Echo Requests (ping) for security, while happily serving web traffic on TCP port 443. Always test with 'curl' or 'nc -zv' on the specific application port."
+      }
+    ],
+    "troubleshooting_guidance": "If traceroute displays asterisks (`* * *`): It does NOT necessarily mean network failure; many intermediate backbone routers are configured to deprioritize or drop ICMP Time Exceeded generation while continuing to forward customer data traffic normally.",
+    "patterns": [
+      "how to troubleshoot network issues step by step",
+      "how does traceroute work using ttl",
+      "what is the difference between ping and traceroute",
+      "how to use mtr to diagnose network packet loss",
+      "why does ping fail but website works"
+    ],
+    "responses": [
+      "### Network Troubleshooting Methodology\n\n**Definition**: The structured diagnostic approach to isolate latency, packet loss, and connection failures.\n\n#### 1. Core Toolset\n• **`ping <host>`**: Measures round-trip time and **packet loss**.\n• **`traceroute <host>`**: Discovers all intermediate router hops using incrementing **TTL**.\n• **`mtr <host>`**: Live continuous combination of ping + traceroute (identifies the exact hop dropping packets).\n• **`tcpdump -i any port <port>`**: Captures real-time packet headers at the network interface.\n• **`nc -zv <host> <port>`**: Tests specific TCP/UDP port reachability.\n\n#### 2. Golden Rule\nA failed **ping does NOT mean the server is down**! Many firewalls and AWS Security Groups drop ICMP while allowing HTTPS (Port 443)."
+    ]
+  }
+]
+

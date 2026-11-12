@@ -1,0 +1,70 @@
+[
+  {
+    "tag": "linux_permissions_and_ownership",
+    "domain": "linux",
+    "topic_name": "Linux File Permissions and Ownership (chmod & chown)",
+    "difficulty_level": "intermediate",
+    "definition": "Linux security is built around a discretionary access control model where every file and directory has an Owner, an assigned Group, and distinct Read, Write, and Execute permissions for Owner, Group, and Others.",
+    "detailed_explanation": "1. Permission Triad (rwx):\n• Read (r = 4): View file contents / list directory entries.\n• Write (w = 2): Modify/delete file contents / create, delete, or rename files inside a directory.\n• Execute (x = 1): Run file as binary program or script / enter (`cd`) and access files inside a directory.\n\n2. Octal Notation Values:\n• 7 = rwx (4 + 2 + 1)\n• 6 = rw- (4 + 2)\n• 5 = r-x (4 + 1)\n• 4 = r-- (4)\n• 0 = --- (no permissions)\n• Example: `chmod 755 script.sh` $\\rightarrow$ Owner: rwx (7), Group: r-x (5), Others: r-x (5).\n• Example: `chmod 600 id_rsa` $\\rightarrow$ Owner: rw- (6), Group: --- (0), Others: --- (0).\n\n3. Special Permission Bits:\n• SUID (Set User ID = 4000): Executes with permissions of the file owner rather than the runner (e.g., `/usr/bin/passwd`).\n• SGID (Set Group ID = 2000): Files created inside the directory inherit the directory's group.\n• Sticky Bit (1000): Only the file owner or root can delete files in the directory (e.g., `/tmp` has permissions `drwxrwxrwt`).\n\n4. Ownership Commands:\n• `chown user:group file`: Changes file owner and group.\n• `chown -R user:group /directory`: Recursively changes ownership.\n• `umask`: Default permission filter applied when new files (0666 - umask) or directories (0777 - umask) are created.",
+    "how_it_works": "The kernel checks permissions using the caller's Effective User ID (EUID) and Effective Group ID (EGID). If EUID matches the file owner, Owner permissions apply. Else if EGID matches file group, Group permissions apply. Otherwise, Others permissions apply.",
+    "practical_example": "Securing an SSH private key and web directory:\n```bash\n# 1. Enforce strict private key permissions (SSH refuses open keys)\nchmod 600 ~/.ssh/id_rsa\nchmod 700 ~/.ssh\n\n# 2. Set ownership for Nginx web root\nsudo chown -R www-data:www-data /var/www/html\n\n# 3. Standard directory and file permissions\nsudo find /var/www/html -type d -exec chmod 755 {} +\nsudo find /var/www/html -type f -exec chmod 644 {} +\n```",
+    "real_world_use_case": "A shared team directory `/opt/devops/scripts` has ownership `root:devops` and SGID set (`chmod 2775`). Any developer in the `devops` group who creates a script automatically gives write access to all team members without manual permission changes.",
+    "related_concepts": ["linux_users_and_groups", "linux_ssh_and_remote_access", "linux_security_fundamentals"],
+    "interview_questions": [
+      {
+        "question": "What does chmod 755 vs chmod 644 mean, and why are directories 755 while files are 644?",
+        "answer": "755 gives read/write/execute to the owner and read/execute to group and others. 644 gives read/write to the owner and read-only to others. Directories require the Execute (x) bit to allow users to traverse (cd) into them and access contained files; files only need read/write unless they are executable binaries."
+      },
+      {
+        "question": "What is the Sticky Bit and why is it applied to /tmp?",
+        "answer": "The Sticky Bit (t) prevents users from deleting or renaming files owned by other users inside a shared directory, even if the directory has world-writable 777 permissions. It is essential on /tmp so users can create scratch files without corrupting peers' files."
+      }
+    ],
+    "troubleshooting_guidance": "If a user receives 'Permission denied' accessing a file even though they have `r--` permission on the file itself: Check execute (`x`) permissions on all parent directories leading up to that file. Without `x` on all parent folders, directory traversal is blocked.",
+    "patterns": [
+      "explain linux file permissions and chmod",
+      "how does chmod 755 or 644 work in linux",
+      "what is chown command in linux",
+      "what are suid sgid and sticky bit in linux",
+      "why must directories have execute permissions in linux",
+      "how to fix permission denied error in linux"
+    ],
+    "responses": [
+      "### Linux File Permissions and Ownership (chmod & chown)\n\n**Definition**: The core security model controlling access rights across Owner (u), Group (g), and Others (o).\n\n#### 1. The Octal Numbering System\n• **Read (r)** = 4\n• **Write (w)** = 2\n• **Execute (x)** = 1\n\n#### 2. Golden Standards\n• **`chmod 755`** (`rwxr-xr-x`): Standard for **directories** and **scripts** (Owner can modify; everyone can read and execute/enter).\n• **`chmod 644`** (`rw-r--r--`): Standard for **regular files** (Owner can edit; everyone else read-only).\n• **`chmod 600`** (`rw-------`): Mandatory for **SSH private keys** (`id_rsa`) and sensitive credentials.\n\n#### 3. Ownership Command\n`sudo chown -R ubuntu:www-data /var/www` assigns user `ubuntu` and group `www-data` recursively."
+    ]
+  },
+  {
+    "tag": "linux_users_and_groups",
+    "domain": "linux",
+    "topic_name": "Linux User and Group Administration",
+    "difficulty_level": "intermediate",
+    "definition": "User and Group administration in Linux manages authentication, authorization, access limits, and privilege escalation (sudo) across system accounts.",
+    "detailed_explanation": "1. User Account Types:\n• Root User (UID 0): Superuser with total administrative control.\n• System Users (UID 1-999): Daemons and services (e.g., `www-data`, `nginx`, `sshd`, `mysql`) with nologin shells (`/usr/sbin/nologin`).\n• Regular Users (UID 1000+): Human interactive shell users.\n\n2. Key Account Database Files:\n• `/etc/passwd`: Stores user account details (username:x:UID:GID:Comment:Home:Shell). World readable.\n• `/etc/shadow`: Stores salted password hashes and password expiration policies. Readable only by root (0640 or 0600).\n• `/etc/group`: Stores group memberships (group_name:x:GID:user1,user2).\n• `/etc/sudoers`: Defines fine-grained administrative privilege rules evaluated by the `sudo` command. Edited exclusively via `visudo` to prevent syntax locks.",
+    "how_it_works": "When a user logs in, PAM (Pluggable Authentication Modules) verifies the entered password against the argon2/sha512 hash in `/etc/shadow`. Upon success, the kernel initializes a process session with the user's UID and GID and spawns their default shell.",
+    "practical_example": "Creating a new developer user with sudo privileges via CLI:\n```bash\n# 1. Create user with home directory and bash shell\nsudo useradd -m -s /bin/bash devopsjohn\n\n# 2. Set password\nsudo passwd devopsjohn\n\n# 3. Add to sudo group for administrative capabilities\nsudo usermod -aG sudo devopsjohn\n\n# 4. Verify user UID, GID, and groups\nid devopsjohn\n```",
+    "real_world_use_case": "A company integrates Linux servers with Active Directory/LDAP using SSSD (System Security Services Daemon). When an employee joins the company, their central credentials automatically permit SSH access and grant membership in the `sudo` group on target cloud servers.",
+    "related_concepts": ["linux_permissions_and_ownership", "linux_ssh_and_remote_access", "linux_security_fundamentals"],
+    "interview_questions": [
+      {
+        "question": "Why should you always edit the sudoers file with visudo instead of standard text editors?",
+        "answer": "visudo performs strict syntax validation before writing changes to disk and locks the file against concurrent edits. A single syntax error in /etc/sudoers locks out all administrative users from running sudo on the server."
+      },
+      {
+        "question": "What is the difference between /etc/passwd and /etc/shadow?",
+        "answer": "/etc/passwd contains general account metadata and is world-readable so programs can map UIDs to usernames. /etc/shadow contains the encrypted password hashes and account expiration data, restricted strictly to root for password cracking defense."
+      }
+    ],
+    "troubleshooting_guidance": "If a user is added to a group with `usermod -aG` but still receives permission denied: The user must log out and log back in, or run `newgrp <groupname>` in their current session, because group tokens are only loaded at session login.",
+    "patterns": [
+      "how to add a user in linux with useradd",
+      "difference between etc passwd and etc shadow in linux",
+      "how to give sudo access to a user in linux",
+      "why use visudo to edit sudoers file",
+      "how to check user groups with id command"
+    ],
+    "responses": [
+      "### Linux User and Group Management\n\n**Definition**: Managing accounts, identity, group permissions, and administrative `sudo` privileges.\n\n#### 1. Core Account Files\n• **`/etc/passwd`**: Account registry (UID, GID, Home dir, Shell). World-readable.\n• **`/etc/shadow`**: Encrypted password hashes. **Root-only**.\n• **`/etc/group`**: Group definitions and membership lists.\n• **`/etc/sudoers`**: Sudo permissions rules (**Always edit with `sudo visudo`**).\n\n#### 2. Essential Commands\n• `sudo useradd -m -s /bin/bash devops`: Create user with home directory.\n• `sudo usermod -aG sudo devops`: Add user to the `sudo` group.\n• `id devops`: Check UID, GID, and active group memberships."
+    ]
+  }
+]
+

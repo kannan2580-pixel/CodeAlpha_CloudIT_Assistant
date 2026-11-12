@@ -1,0 +1,104 @@
+[
+  {
+    "tag": "linux_process_management",
+    "domain": "linux",
+    "topic_name": "Linux Process Management (ps, top, kill, htop)",
+    "difficulty_level": "intermediate",
+    "definition": "Process management involves monitoring, controlling, prioritizing, and terminating running tasks (processes) in the Linux kernel.",
+    "detailed_explanation": "1. Process Lifecycle & States:\n• R (Running/Runnable): Executing on CPU or waiting in the run queue.\n• S (Interruptible Sleep): Waiting for an event/IO (keyboard input, network packet).\n• D (Uninterruptible Sleep): Waiting for disk hardware I/O; cannot be killed with SIGKILL.\n• Z (Zombie): Terminated process whose parent has not yet read its exit status with `wait()`.\n• T (Stopped): Paused by signal (e.g., Ctrl+Z sending SIGTSTP).\n\n2. Monitoring Tools:\n• `ps aux`: Snapshot of all running processes with user, PID, CPU%, MEM%, and command.\n• `top`: Interactive real-time resource monitor displaying load averages and memory usage.\n• `htop`: Enhanced, interactive, colorful process viewer.\n\n3. Signals & Termination:\n• Signal 15 (SIGTERM): Graceful termination request; allows process to close database connections and flush caches (default for `kill <PID>`).\n• Signal 9 (SIGKILL): Immediate, unconditional kernel termination; process cannot catch or ignore it.\n• Signal 1 (SIGHUP): Hangup signal; commonly used to reload configuration files without restarting (e.g., `kill -HUP <nginx_pid>`).\n• Signal 2 (SIGINT): Interrupt from keyboard (Ctrl+C).\n\n4. Job Control & Priorities:\n• Appending `&`: Runs command in the background (`./script.sh &`).\n• `jobs`, `fg %1`, `bg %1`: Manage shell background jobs.\n• Nice value (-20 highest priority to +19 lowest priority; default 0). `renice -n 10 -p <PID>`.",
+    "how_it_works": "Every process in Linux is spawned by `fork()` and `execve()` system calls from a parent process, inheriting an environment and PID. PID 1 (systemd) is the ancestor of all user processes. When a process finishes, its exit code remains in the kernel process table until the parent acknowledges it; if the parent dies first, systemd reaps orphan processes.",
+    "practical_example": "Finding and terminating a runaway process via CLI:\n```bash\n# Find PID of runaway python process\nps aux | grep python\n\n# Gracefully stop process\nkill -15 28415\n\n# Force kill if unresponsive after 10 seconds\nkill -9 28415\n\n# Terminate all processes named 'nginx' by name\nsudo pkill -9 nginx\n```",
+    "real_world_use_case": "A cloud application memory leak triggers high swap thrashing. The sysadmin runs `ps aux --sort=-%mem | head -n 10`, discovers a rogue nodejs memory-leaking process consuming 92% RAM, issues `kill -15` to trigger a clean graceful shutdown, and restarts the systemd service.",
+    "related_concepts": ["linux_systemd_and_services", "linux_disk_and_memory", "linux_server_troubleshooting"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between kill -9 and kill -15?",
+        "answer": "kill -15 (SIGTERM) asks the process to shut down gracefully, allowing it to close open file handles, commit transactions, and clean up sockets. kill -9 (SIGKILL) forces the kernel to immediately destroy the process without giving it a chance to clean up."
+      },
+      {
+        "question": "What is a Zombie Process in Linux and how do you kill it?",
+        "answer": "A zombie process is already dead and consumes no CPU or RAM, remaining in the process table only so its parent can read its exit code. You cannot kill a zombie with SIGKILL (it is already dead); you must signal or terminate its parent process so PID 1 (systemd) adopts and reaps it."
+      }
+    ],
+    "troubleshooting_guidance": "If a process is stuck in State 'D' (Uninterruptible Sleep), it is waiting on uncompleted hardware disk I/O or an unresponsive NFS mount. `kill -9` will have no effect; you must resolve the underlying storage problem or reboot the server.",
+    "patterns": [
+      "how to monitor and kill processes in linux",
+      "difference between kill 9 and kill 15 in linux",
+      "what is a zombie process in linux",
+      "what does ps aux do in linux",
+      "how to use top and htop to check cpu usage",
+      "what is load average in linux"
+    ],
+    "responses": [
+      "### Linux Process Management (ps, top, kill, htop)\n\n**Definition**: The set of kernel operations and tools used to monitor, adjust priorities of, and terminate running computer programs.\n\n#### 1. Essential Commands\n• `ps aux | grep <name>`: Find process PID, CPU%, and memory.\n• `top` or `htop`: Real-time interactive CPU/RAM task manager.\n• `kill -15 <PID>`: **Graceful termination** (SIGTERM). Always try this first.\n• `kill -9 <PID>`: **Forced immediate termination** (SIGKILL) by the kernel.\n• `pkill -f <name>`: Kill processes matching a string pattern.\n\n#### 2. Key Process States\n• **R**: Running on CPU.\n• **S**: Sleeping (waiting for an event).\n• **D**: Uninterruptible sleep (stuck on disk/NFS I/O; cannot be killed).\n• **Z**: Zombie (terminated child awaiting parent reaping)."
+    ]
+  },
+  {
+    "tag": "linux_package_management",
+    "domain": "linux",
+    "topic_name": "Linux Package Management (APT, DPKG, YUM, DNF, RPM)",
+    "difficulty_level": "beginner",
+    "definition": "Package management systems automate the installation, upgrading, configuration, dependency resolution, and removal of software on Linux distributions.",
+    "detailed_explanation": "1. Debian / Ubuntu Package Management:\n• Low-level tool: `dpkg` (installs local `.deb` files directly; does NOT automatically resolve or fetch missing dependencies).\n• High-level tool: `apt` / `apt-get` (fetches packages from remote HTTP/HTTPS repositories, automatically downloads and resolves dependencies).\n• Repositories defined in `/etc/apt/sources.list` and `/etc/apt/sources.list.d/*.list`.\n• Difference: `apt update` refreshes repository package index metadata; `apt upgrade` installs actual newer package versions.\n\n2. Red Hat / CentOS / Rocky Package Management:\n• Low-level tool: `rpm` (installs local `.rpm` packages without dependency resolution).\n• High-level tool: `dnf` (modern replacement for `yum`, providing faster dependency resolution and cleaner C-based API).\n• Repositories defined in `/etc/yum.repos.d/*.repo`.",
+    "how_it_works": "When you execute `sudo apt install nginx`: (1) APT queries local package index files cached in `/var/lib/apt/lists/`. (2) Resolves all recursive shared library dependencies. (3) Downloads `.deb` packages from authenticated repository mirrors. (4) Invokes `dpkg` to unpack files into `/usr/bin`, `/etc`, and `/lib`, and runs post-installation configuration scripts.",
+    "practical_example": "Routine package maintenance and inspection commands:\n```bash\n# Debian / Ubuntu:\nsudo apt update && sudo apt upgrade -y\napt search nginx\ndpkg -l | grep docker\n\n# Red Hat / Rocky Linux:\nsudo dnf check-update && sudo dnf upgrade -y\nsudo dnf install -y nginx\nrpm -qa | grep docker\n```",
+    "real_world_use_case": "Automated server provisioning tools (Ansible, Cloud-Init) run package managers during initial cloud instance bootstrap to install required runtime environments (`python3-pip`, `docker-ce`, `nginx`) and apply CVE security patches.",
+    "related_concepts": ["linux_distributions", "linux_systemd_and_services", "linux_security_fundamentals"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between 'apt update' and 'apt upgrade'?",
+        "answer": "'apt update' downloads the latest package lists and metadata from repositories to determine what updates are available, but installs nothing. 'apt upgrade' downloads and installs the actual newer versions of all packages currently installed on the system."
+      },
+      {
+        "question": "What is the difference between dpkg and apt in Ubuntu?",
+        "answer": "dpkg is the underlying low-level package tool that works directly with local .deb files on disk without dependency resolution. apt is a high-level frontend that connects to remote repositories and automatically resolves and installs all required dependencies."
+      }
+    ],
+    "troubleshooting_guidance": "If `apt` fails with 'Could not get lock /var/lib/dpkg/lock-frontend': Another process (such as unattended-upgrades) is running. Find it using `ps aux | grep -i apt` or wait for it to complete. Never delete lock files without verifying the running process.",
+    "patterns": [
+      "what is package management in linux",
+      "difference between apt update and apt upgrade",
+      "difference between apt and dpkg in ubuntu",
+      "how to install software on red hat with dnf",
+      "how to fix could not get lock in apt"
+    ],
+    "responses": [
+      "### Linux Package Management (APT, DNF, RPM, DPKG)\n\n**Definition**: The automated package tools handling installation, dependencies, and security updates.\n\n#### 1. Debian / Ubuntu (`.deb`)\n• **`sudo apt update`**: Refreshes package catalog lists from mirrors (does not install anything).\n• **`sudo apt upgrade -y`**: Installs available security and software upgrades.\n• **`sudo apt install <package>`**: Resolves dependencies and installs software.\n• **`dpkg -i file.deb`**: Installs a local `.deb` file.\n\n#### 2. RHEL / Rocky / CentOS (`.rpm`)\n• **`sudo dnf install <package>`**: Installs packages with modern dependency resolution.\n• **`rpm -qa`**: Queries all installed software on the system."
+    ]
+  },
+  {
+    "tag": "linux_systemd_and_services",
+    "domain": "linux",
+    "topic_name": "System Services and systemd (systemctl & journalctl)",
+    "difficulty_level": "intermediate",
+    "definition": "systemd is the standard initialization system and service manager for Linux, responsible for bootstrapping the user space, managing background services (daemons), and tracking system logs.",
+    "detailed_explanation": "1. systemd Architecture:\n• PID 1: The very first process started by the Linux kernel upon boot.\n• Unit Files: Configuration files defining services (`.service`), mount points (`.mount`), sockets (`.socket`), and timers (`.timer`). Located in `/etc/systemd/system/` (custom) and `/lib/systemd/system/` (packaged).\n\n2. Service Control with `systemctl`:\n• `systemctl start <service>`: Start a daemon immediately.\n• `systemctl stop <service>`: Stop a running daemon.\n• `systemctl restart <service>`: Stop and immediately restart.\n• `systemctl reload <service>`: Hot-reload configuration without dropping active connections.\n• `systemctl status <service>`: Check service health, PID, and recent log snippets.\n• `systemctl enable <service>`: Configure service to start automatically on system boot.\n• `systemctl disable <service>`: Prevent service from starting at boot.\n\n3. Log Inspection with `journalctl`:\n• `journalctl -u <service> -f`: Follow real-time systemd service logs.\n• `journalctl -xe`: View detailed error logs from the latest failed service startup.",
+    "how_it_works": "When you execute `systemctl start nginx`, systemd reads `/etc/systemd/system/nginx.service` or `/lib/systemd/system/nginx.service`, resolves dependencies specified in `After=` and `Requires=`, spawns the process via `ExecStart=`, tracks its PID using Linux cgroups, and restarts it automatically if configured with `Restart=always`.",
+    "practical_example": "Writing a production-ready custom systemd service file (`/etc/systemd/system/myapp.service`):\n```ini\n[Unit]\nDescription=Production Flask API Service\nAfter=network.target\n\n[Service]\nUser=www-data\nGroup=www-data\nWorkingDirectory=/opt/myapp\nExecStart=/opt/myapp/venv/bin/gunicorn --workers 3 --bind 127.0.0.1:5000 app:app\nRestart=always\nRestartSec=5\nEnvironment=ENVIRONMENT=production\n\n[Install]\nWantedBy=multi-user.target\n```\nEnable and activate:\n```bash\nsudo systemctl daemon-reload\nsudo systemctl enable --now myapp.service\n```",
+    "real_world_use_case": "A custom Python background worker crashes due to an unhandled API timeout. Because its systemd service unit defines `Restart=always` and `RestartSec=5`, systemd automatically respawns the worker within 5 seconds, maintaining 99.99% service availability with zero human intervention.",
+    "related_concepts": ["linux_process_management", "linux_log_management", "linux_cron_jobs"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between systemctl enable and systemctl start?",
+        "answer": "systemctl start runs the service immediately in the current session without configuring boot persistence. systemctl enable creates a symlink in /etc/systemd/system/multi-user.target.wants/ so the service starts automatically on system reboot."
+      },
+      {
+        "question": "What does systemctl daemon-reload do and when is it required?",
+        "answer": "systemctl daemon-reload instructs systemd to rescan and reload all unit files from disk into memory. It is required whenever you create or modify a service unit file before starting or restarting the service."
+      }
+    ],
+    "troubleshooting_guidance": "If a service enters `failed` state upon startup: (1) Run `systemctl status <service>` to see the exit code. (2) Run `journalctl -u <service> -e -n 50` to read the exact stack trace or missing configuration line. (3) If editing the unit file, run `sudo systemctl daemon-reload`.",
+    "patterns": [
+      "how does systemd work in linux",
+      "how to use systemctl to manage services",
+      "difference between systemctl enable and start",
+      "how to create a custom systemd service file",
+      "how to view service logs with journalctl",
+      "what does daemon reload do in systemd"
+    ],
+    "responses": [
+      "### System Services and systemd (systemctl & journalctl)\n\n**Definition**: The standard Linux init system (PID 1) that bootstraps the OS and manages background services, daemons, and logging.\n\n#### 1. Core Service Commands\n• `sudo systemctl start <svc>`: Start service now.\n• `sudo systemctl stop <svc>`: Stop service now.\n• `sudo systemctl enable <svc>`: Auto-start on boot.\n• `sudo systemctl status <svc>`: Inspect health, PID, and recent logs.\n• `sudo systemctl daemon-reload`: Re-index unit files after editing.\n\n#### 2. Log Debugging\n• `journalctl -u <svc> -f`: Stream live service logs.\n• `journalctl -xe`: Deep diagnostic dump on startup failure.\n\n#### 3. Custom Service Template\nDrop a `.service` file into **`/etc/systemd/system/`** with `[Unit]`, `[Service]`, and `[Install]` blocks to daemonize any script."
+    ]
+  }
+]
+

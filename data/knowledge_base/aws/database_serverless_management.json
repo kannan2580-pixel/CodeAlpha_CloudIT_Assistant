@@ -1,0 +1,127 @@
+[
+  {
+    "tag": "aws_rds_and_dynamodb",
+    "domain": "aws",
+    "topic_name": "Amazon RDS vs Amazon DynamoDB",
+    "difficulty_level": "intermediate",
+    "definition": "Amazon RDS is a managed relational database service supporting traditional SQL engines, while Amazon DynamoDB is a fully managed, serverless NoSQL key-value and document database delivering single-digit millisecond latency at any scale.",
+    "detailed_explanation": "1. Amazon RDS (Relational Database Service):\n• Supported Engines: PostgreSQL, MySQL, MariaDB, Oracle, Microsoft SQL Server, and Amazon Aurora.\n• Managed Capabilities: Automated backups, point-in-time recovery (PITR), automated minor version OS patching, storage auto-scaling.\n• High Availability (Multi-AZ): Synchronous physical replication to a standby instance in another AZ with automatic failover in ~60-120 seconds.\n• Read Scaling: Read Replicas (asynchronous replication) to offload read queries.\n\n2. Amazon DynamoDB (NoSQL):\n• Architecture: Fully serverless; automatically partitions data across solid-state drives.\n• Data Model: Key-value and document data structures; schema-less tables with a primary Partition Key (PK) and optional Sort Key (SK).\n• Performance: Single-digit millisecond response times at any scale; optional DynamoDB Accelerator (DAX) in-memory cache for microsecond reads.\n• Capacity Modes: On-Demand (pay per request) or Provisioned (read/write capacity units with auto-scaling).\n• Global Tables: Active-active multi-region replication.",
+    "how_it_works": "In RDS Multi-AZ, when you commit a transaction, write operations are synchronously committed to both the primary and standby storage before returning success. In DynamoDB, writes are automatically replicated across 3 facilities in an AWS Region before acknowledging success.",
+    "practical_example": "Querying DynamoDB via AWS CLI:\n```bash\naws dynamodb get-item \\\n    --table-name UserProfiles \\\n    --key '{\"UserId\": {\"S\": \"usr-1002\"}}'\n```",
+    "real_world_use_case": "An e-commerce giant uses Amazon RDS (Aurora PostgreSQL) for complex financial order accounting requiring ACID transactions, and Amazon DynamoDB for real-time shopping cart sessions and product catalogs experiencing 100,000 requests per second.",
+    "related_concepts": ["aws_ec2_instances", "aws_s3_storage_classes", "aws_lambda"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between an RDS Multi-AZ deployment and an RDS Read Replica?",
+        "answer": "Multi-AZ is for High Availability and disaster recovery using synchronous replication to a dormant standby instance in another AZ (you cannot read from the standby). Read Replicas are for performance scaling using asynchronous replication to active secondary instances that serve read traffic."
+      },
+      {
+        "question": "When would you choose DynamoDB over RDS?",
+        "answer": "Choose DynamoDB when you need predictable single-digit millisecond latency, massive scale without managing connection pools or servers, flexible JSON schema, and simple primary-key queries. Choose RDS for complex joins, transactions, and relational data models."
+      }
+    ],
+    "troubleshooting_guidance": "If RDS CPU utilization reaches 100%: (1) Enable RDS Performance Insights to identify top SQL queries by load. (2) Check for missing indexes on frequently filtered columns. (3) Offload analytical read queries to Read Replicas.",
+    "patterns": [
+      "difference between rds and dynamodb in aws",
+      "what is amazon rds multi az",
+      "what is dynamodb and how does it work",
+      "difference between rds multi az and read replica",
+      "when to use sql vs nosql in aws"
+    ],
+    "responses": [
+      "### Amazon RDS vs Amazon DynamoDB\n\n**Definition**: The two primary database paradigms in AWS for relational and NoSQL storage.\n\n#### 1. Amazon RDS (Relational SQL)\n• **Engines**: PostgreSQL, MySQL, MariaDB, Oracle, SQL Server, and **Amazon Aurora**.\n• **Multi-AZ**: Synchronous standby replica in a second AZ for automated **High Availability**.\n• **Read Replicas**: Asynchronous read-only instances for **performance scaling**.\n• **Best For**: Complex SQL joins, relational schemas, strict ACID compliance.\n\n#### 2. Amazon DynamoDB (Serverless NoSQL)\n• **Model**: Key-Value and Document tables with a primary Partition Key.\n• **Performance**: Single-digit millisecond latency at any throughput scale.\n• **Global Tables**: Fully managed active-active multi-region replication.\n• **Best For**: High-throughput web applications, shopping carts, mobile backends, and gaming leaderboards."
+    ]
+  },
+  {
+    "tag": "aws_lambda",
+    "domain": "aws",
+    "topic_name": "AWS Lambda and Serverless Computing",
+    "difficulty_level": "intermediate",
+    "definition": "AWS Lambda is an event-driven, serverless computing service that lets you run code without provisioning or managing servers, automatically scaling from zero to thousands of concurrent requests.",
+    "detailed_explanation": "Serverless Principles with Lambda:\n• Pay per Execution: Charged strictly for the compute time consumed (measured in milliseconds) and request count. Zero cost when code is idle.\n• Automatic Scaling: Each incoming event spawns an independent containerized execution environment.\n• Ephemeral & Stateless: No persistent local storage (provides temporary `/tmp` storage from 512 MB to 10 GB).\n• Maximum Execution Timeout: 15 minutes (900 seconds).\n• Memory Allocation: Configurable from 128 MB to 10,240 MB (vCPU scales proportionally with allocated memory).\n\nKey Concepts:\n• Cold Start: Initial latency when Lambda spins up a brand-new container microVM (Firecracker) to execute code after a period of inactivity. Mitigated by Provisioned Concurrency.\n• Concurrency Limits: Default 1,000 concurrent executions per region across all functions in an account (can be raised).\n• Event Sources: S3 (file uploads), DynamoDB Streams, SQS queues, SNS topics, API Gateway (REST/HTTP APIs), EventBridge.",
+    "how_it_works": "When an image is uploaded to an S3 bucket, S3 emits an `ObjectCreated` event. The event triggers Lambda, which boots a microVM running your Python, Node.js, Java, or Go code, processes the image, writes a thumbnail to another bucket, and terminates.",
+    "practical_example": "Invoking a Lambda function via AWS CLI:\n```bash\naws lambda invoke \\\n    --function-name ImageThumbnailGenerator \\\n    --payload '{\"bucket\": \"raw-images\", \"key\": \"logo.png\"}' \\\n    output.json\n```",
+    "real_world_use_case": "A global news agency uses AWS Lambda and Amazon API Gateway to power its backend REST APIs. The architecture scales automatically from 50 requests/sec during normal hours to 80,000 requests/sec during breaking news events with zero manual server provisioning.",
+    "related_concepts": ["aws_ec2_instances", "aws_s3_storage_classes", "aws_cloudwatch_and_cloudtrail"],
+    "interview_questions": [
+      {
+        "question": "What is a Lambda Cold Start and how do you reduce it?",
+        "answer": "A cold start occurs when Lambda must initialize a new execution environment (downloading code, starting the runtime container, and running initialization scripts). You can reduce it by minimizing package dependencies, keeping initialization code lean, or configuring Provisioned Concurrency."
+      },
+      {
+        "question": "What is the maximum execution time for an AWS Lambda function?",
+        "answer": "The hard execution timeout limit for AWS Lambda is 15 minutes (900 seconds). For tasks requiring longer execution, use AWS Fargate or AWS Batch."
+      }
+    ],
+    "troubleshooting_guidance": "If Lambda executions fail with timeout errors: (1) Increase the function timeout in Configuration (default is only 3 seconds). (2) If connecting to resources inside a VPC (like RDS), verify the Lambda subnet has a NAT Gateway or VPC Endpoint to reach external APIs. (3) Check CloudWatch Logs (`/aws/lambda/<function-name>`) for memory exhaustion or unhandled exceptions.",
+    "patterns": [
+      "what is aws lambda",
+      "how does serverless work in aws",
+      "what is a lambda cold start",
+      "what are the limitations of aws lambda",
+      "how does lambda scale with api gateway"
+    ],
+    "responses": [
+      "### AWS Lambda & Serverless Computing\n\n**Definition**: Run code on-demand without provisioning or managing servers. Pay only for the milliseconds your code executes.\n\n#### 1. Key Operational Specs\n• **Timeout Limit**: Maximum 15 minutes per invocation.\n• **Memory**: 128 MB to 10 GB (CPU scales in lockstep with memory).\n• **Stateless**: Uses ephemeral `/tmp` storage; persist data to **S3** or **DynamoDB**.\n• **Scaling**: Automatic; spins up parallel executions instantly.\n\n#### 2. Event Triggers\nInvoked by **API Gateway** (web APIs), **S3** (file uploads), **DynamoDB Streams** (database mutations), and **EventBridge**.\n\n#### 3. Cold Start Tip\nTo eliminate initialization latency on production APIs, enable **Provisioned Concurrency** to keep container microVMs warm and ready."
+    ]
+  },
+  {
+    "tag": "aws_cloudwatch_and_cloudtrail",
+    "domain": "aws",
+    "topic_name": "Amazon CloudWatch vs AWS CloudTrail",
+    "difficulty_level": "intermediate",
+    "definition": "Amazon CloudWatch is a monitoring and observability service focused on resource performance and logs, while AWS CloudTrail is an auditing and governance service tracking every API call made across your account.",
+    "detailed_explanation": "1. Amazon CloudWatch (Performance & Metrics):\n• Focus: *How are my resources performing right now?*\n• CloudWatch Metrics: Collects metrics from AWS services (EC2 CPUUtilization, NetworkIn, RDS FreeableMemory) and custom application metrics.\n• CloudWatch Alarms: Triggers actions (Auto Scaling, SNS notification, EC2 reboot) when a metric crosses a threshold.\n• CloudWatch Logs: Ingests, monitors, and searches log files from applications and OS daemons (using the CloudWatch unified agent).\n• CloudWatch Synthetics: Canary tests verifying web application availability.\n\n2. AWS CloudTrail (Governance & Auditing):\n• Focus: *Who did what, when, and from what IP address?*\n• Records Management Events (e.g., RunInstances, CreateBucket) and Data Events (e.g., S3 GetObject, Lambda Invoke).\n• History: Event History retains the last 90 days of management events for free.\n• Trails: Continuous export of encrypted audit logs to an Amazon S3 bucket for long-term security auditing and compliance.",
+    "how_it_works": "When a developer terminates an EC2 instance via the AWS Console, CloudTrail records the `TerminateInstances` API call with the developer's IAM username and IP address. Simultaneously, CloudWatch detects that instance CPU and network metrics ceased and reports the instance state transition.",
+    "practical_example": "Creating a CloudWatch Alarm that triggers an SNS email alert when CPU exceeds 80% via CLI:\n```bash\naws cloudwatch put-metric-alarm \\\n    --alarm-name HighCPUAlert \\\n    --metric-name CPUUtilization \\\n    --namespace AWS/EC2 \\\n    --statistic Average \\\n    --period 300 \\\n    --threshold 80 \\\n    --comparison-operator GreaterThanThreshold \\\n    --dimensions Name=InstanceId,Value=i-0123456789abcdef0 \\\n    --evaluation-periods 2 \\\n    --alarm-actions arn:aws:sns:us-east-1:123456789012:OpsTeamAlerts\n```",
+    "real_world_use_case": "Following a production outage, the DevOps team uses CloudWatch to identify that database connection pool saturation occurred at 14:02, and uses CloudTrail to discover that a contractor ran an unauthorized schema migration API call at 14:01 from an unrecognized IP address.",
+    "related_concepts": ["aws_security_and_troubleshooting", "aws_ec2_instances", "aws_auto_scaling"],
+    "interview_questions": [
+      {
+        "question": "What is the primary difference between CloudWatch and CloudTrail?",
+        "answer": "CloudWatch monitors operational performance, metrics, system alarms, and application log files. CloudTrail audits API actions, tracking user identities, timestamps, and parameters for security and governance."
+      }
+    ],
+    "troubleshooting_guidance": "To investigate unauthorized AWS changes: Go to CloudTrail -> Event History, search by 'Event name' or 'User name'. To investigate application crashes: Go to CloudWatch Logs -> Log Groups, find the log stream, and filter for 'ERROR' or 'Exception'.",
+    "patterns": [
+      "difference between cloudwatch and cloudtrail in aws",
+      "what is amazon cloudwatch used for",
+      "what is aws cloudtrail used for",
+      "how to set up a cloudwatch alarm",
+      "how to track who deleted an ec2 instance in aws"
+    ],
+    "responses": [
+      "### Amazon CloudWatch vs AWS CloudTrail\n\n**Definition**: The two foundational operational observability and security auditing services in AWS.\n\n#### 1. Comparison Matrix\n• **CloudWatch (Performance & Health)**:\n  - Focus: *System performance, health metrics, alarms, and application logs*.\n  - Example: \"Trigger an alert when EC2 CPU utilization exceeds 85% for 5 minutes.\"\n• **CloudTrail (Security & Governance)**:\n  - Focus: *API audit logs (Who did What, When, and from Where)*.\n  - Example: \"Which IAM user deleted the production S3 bucket at 2:00 AM?\"\n\n#### 2. Golden Rule\nUse **CloudWatch** for operational monitoring and automated scaling; use **CloudTrail** for compliance audits and forensic incident response."
+    ]
+  },
+  {
+    "tag": "aws_cli",
+    "domain": "aws",
+    "topic_name": "AWS Command Line Interface (AWS CLI)",
+    "difficulty_level": "beginner",
+    "definition": "The AWS Command Line Interface (AWS CLI) is an open-source unified tool that enables developers and sysadmins to interact with and automate AWS services through shell terminal commands.",
+    "detailed_explanation": "AWS CLI Architecture:\n• Built on Python using the `botocore` library.\n• Interacts with AWS public REST APIs using HTTPS signed requests (Signature Version 4).\n• Configuration files stored locally in `~/.aws/credentials` (Access Key ID, Secret Access Key, Session Token) and `~/.aws/config` (default region, output format: json, yaml, text, table).\n• Named Profiles: Supports multiple AWS accounts and environments (e.g., `aws ec2 describe-instances --profile production`).\n• AWS IAM Roles (SSO & AssumeRole): Eliminates static long-term keys by authenticating via AWS IAM Identity Center (AWS SSO).",
+    "how_it_works": "When you execute `aws s3 ls`: (1) The CLI reads your configured credentials and region. (2) It cryptographically signs an HTTP GET request to `s3.amazonaws.com` using SigV4. (3) S3 validates the signature and your IAM permissions, returning an XML/JSON payload formatted into your terminal.",
+    "practical_example": "Setting up AWS CLI and listing instances:\n```bash\n# Configure credentials interactively\naws configure\n# AWS Access Key ID [None]: AKIAIOSFODNN7EXAMPLE\n# AWS Secret Access Key [None]: wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY\n# Default region name [None]: us-east-1\n# Default output format [None]: json\n\n# Query running instances formatted as a table\naws ec2 describe-instances \\\n    --filters \"Name=instance-state-name,Values=running\" \\\n    --query \"Reservations[*].Instances[*].[InstanceId,InstanceType,PrivateIpAddress]\" \\\n    --output table\n```",
+    "real_world_use_case": "A DevOps automation engineer writes a Bash deployment script executed in a CI/CD runner that runs `aws cloudformation deploy` and syncs compiled web assets using `aws s3 sync ./build s3://my-prod-frontend`.",
+    "related_concepts": ["aws_mfa_and_access_keys", "aws_iam_overview", "linux_commands"],
+    "interview_questions": [
+      {
+        "question": "What is the AWS CLI query parameter and how does it optimize network performance?",
+        "answer": "The --query parameter uses JMESPath syntax to filter and extract specific JSON fields on the client side after receiving the response, reducing visual noise and enabling easy bash script parsing."
+      }
+    ],
+    "troubleshooting_guidance": "If AWS CLI commands fail with 'The security token included in the request is invalid': (1) Check if your AWS access keys were deactivated or deleted in IAM. (2) If using temporary credentials, check if your STS session token expired. (3) Ensure system clock time is synchronized (clock drift breaks SigV4 signing).",
+    "patterns": [
+      "what is aws cli",
+      "how to configure aws cli",
+      "how to use aws configure command",
+      "how to use named profiles in aws cli",
+      "how to filter aws cli output with query"
+    ],
+    "responses": [
+      "### AWS Command Line Interface (AWS CLI)\n\n**Definition**: The unified terminal tool to manage and automate AWS cloud services via scriptable shell commands.\n\n#### 1. Setup & Configuration\nRun `aws configure` to set your credentials and preferred region:\n```bash\naws configure\n# Configures ~/.aws/credentials and ~/.aws/config\n```\n\n#### 2. Essential Power Commands\n• **EC2**: `aws ec2 describe-instances --output table`\n• **S3**: `aws s3 ls` or `aws s3 sync ./dist s3://my-bucket`\n• **IAM**: `aws iam get-user`\n\n#### 3. Pro-Tip: JMESPath Filtering\nUse `--query` to extract exact fields cleanly in bash scripts:\n```bash\naws ec2 describe-instances --query 'Reservations[*].Instances[*].InstanceId' --output text\n```"
+    ]
+  }
+]
+

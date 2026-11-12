@@ -1,0 +1,126 @@
+[
+  {
+    "tag": "troubleshoot_ssh_permission_denied_publickey",
+    "domain": "troubleshooting",
+    "topic_name": "Troubleshooting SSH Permission Denied (publickey)",
+    "difficulty_level": "intermediate",
+    "definition": "A systematic triage guide to resolve SSH authentication rejections when attempting to connect to remote Linux servers.",
+    "detailed_explanation": "Root Causes of 'Permission Denied (publickey)':\n1. Wrong Private Key File:\n• Connecting with key `mykey-dev.pem` when the instance was launched with `mykey-prod.pem`.\n\n2. Open Permissions on Local Private Key:\n• SSH client strictly refuses to load private keys with permissions wider than 600 (`chmod 600 ~/.ssh/id_rsa`). Error: *'Permissions 0644 for id_rsa are too open. It is required that your private key files are NOT accessible by others.'*\n\n3. Wrong SSH Username for AMI:\n• Ubuntu AMIs: `ubuntu`\n• Amazon Linux 2 / 2023: `ec2-user`\n• CentOS: `centos`\n• RHEL: `ec2-user` or `root`\n• Debian: `admin`\n\n4. Bad Permissions on Remote Server:\n• On the server, `~/.ssh` directory must have permissions `700` (`drwx------`).\n• On the server, `~/.ssh/authorized_keys` must have permissions `600` (`-rw-------`).\n• Both must be owned by the target user, not `root`.\n\n5. SSH Daemon Configuration:\n• `/etc/ssh/sshd_config` has `PubkeyAuthentication no` or `AuthorizedKeysFile` path is broken.",
+    "how_it_works": "1. Run `ssh -vvv -i mykey.pem username@server-ip`. 2. Inspect the verbose log lines starting with `debug1: Offering public key...`. 3. Verify which key was presented and check if the server sent an explicit `Authentications that can continue: publickey` response.",
+    "practical_example": "Fixing SSH permissions and verbose debugging via CLI:\n```bash\n# 1. Fix local private key permissions\nchmod 600 ~/.ssh/my-key.pem\n\n# 2. Run verbose connection attempt\nssh -vvv -i ~/.ssh/my-key.pem ubuntu@54.239.28.85\n\n# 3. If connected via AWS SSM, fix remote server permissions\nchmod 700 ~/.ssh\nchmod 600 ~/.ssh/authorized_keys\nchown -R ubuntu:ubuntu ~/.ssh\n```",
+    "real_world_use_case": "A developer is locked out of an AWS EC2 instance after manually editing `authorized_keys`. The engineer connects using AWS EC2 Instance Connect in the AWS Console, runs `ls -la ~/.ssh`, notices `authorized_keys` was accidentally assigned ownership `root:root`, runs `chown ubuntu:ubuntu ~/.ssh/authorized_keys`, and restores normal developer access.",
+    "related_concepts": ["linux_ssh_and_remote_access", "linux_permissions_and_ownership", "troubleshoot_ec2_ssh_connection_failure"],
+    "interview_questions": [
+      {
+        "question": "What is the very first thing you check when SSH returns 'Permission denied (publickey)'?",
+        "answer": "1. Verify the SSH username matches the distribution (e.g., ubuntu vs ec2-user). 2. Verify the correct private key is specified with -i. 3. Check local private key permissions (chmod 600). 4. Run 'ssh -vvv' to see the exact authentication exchange."
+      }
+    ],
+    "troubleshooting_guidance": "Always run `ssh -i <key> -o IdentitiesOnly=yes <user>@<host>`. The `-o IdentitiesOnly=yes` flag forces SSH to use *only* the key specified on the command line, preventing SSH agent from offering 5 wrong keys and getting rejected for too many authentication failures.",
+    "patterns": [
+      "how to fix ssh permission denied publickey error",
+      "why is ssh saying permissions are too open for private key",
+      "what is the default ssh username for ubuntu ec2",
+      "what permissions should authorized keys have in linux",
+      "how to use ssh verbose debug mode with vvv"
+    ],
+    "responses": [
+      "### Troubleshooting SSH Permission Denied (publickey)\n\n**Definition**: The step-by-step fix for SSH key rejection on Linux servers.\n\n#### 1. The 4 Golden Checks\n1. **Local Key Permissions**: Run `chmod 600 ~/.ssh/my-key.pem`. Open permissions cause SSH to reject the key immediately!\n2. **Check Default AMI Username**:\n   - Ubuntu: `ubuntu`\n   - Amazon Linux 2/2023: `ec2-user`\n   - Debian: `admin`\n   - CentOS: `centos`\n3. **Remote Server Permissions**:\n   - `chmod 700 ~/.ssh`\n   - `chmod 600 ~/.ssh/authorized_keys`\n   - Must be owned by the target user (`chown -R ubuntu:ubuntu ~/.ssh`).\n\n#### 2. Debug Command\nRun `ssh -vvv -i my-key.pem ubuntu@server-ip` to see the exact handshake failure."
+    ]
+  },
+  {
+    "tag": "troubleshoot_linux_high_cpu_usage",
+    "domain": "troubleshooting",
+    "topic_name": "Troubleshooting Linux Server High CPU Usage",
+    "difficulty_level": "intermediate",
+    "definition": "A diagnostic procedure to identify, analyze, and resolve high CPU utilization and runaway processes on Linux servers.",
+    "detailed_explanation": "1. Diagnostic Workflow:\n• Step 1: Check Load Average with `uptime` or `w`. (Compare against total CPU cores: `nproc`).\n• Step 2: Open `top -c` or `htop`. Press `Shift + P` to sort processes by CPU%.\n• Step 3: Identify whether high CPU is User Space (`%us`), Kernel/System Space (`%sy`), or I/O Wait (`%wa`).\n  - High `%us`: Application code issue (infinite loops, unoptimized regex, heavy computation).\n  - High `%sy`: Kernel system call bottleneck (context switching, socket saturation, lock contention).\n  - High `%wa`: Storage bottleneck! CPU is idle waiting for disk I/O, not computing.\n\n2. Inspecting the Offending Process:\n• View process threads: `top -H -p <PID>`.\n• Trace system calls: `sudo strace -p <PID> -c`.\n• Inspect open files and network sockets: `lsof -p <PID>`.\n\n3. Resolution Actions:\n• Temporary Priority Adjustment: `sudo renice -n 10 -p <PID>`.\n• Graceful Termination: `kill -15 <PID>`.\n• Forced Termination: `kill -9 <PID>`.",
+    "how_it_works": "The Linux scheduler tracks CPU ticks in `/proc/stat`. Tools like `top` and `mpstat` calculate the delta of CPU time spent across User, Nice, System, Idle, IOWait, IRQ, and Steal modes to identify the exact sub-system under stress.",
+    "practical_example": "Isolating high CPU processes via CLI:\n```bash\n# 1. Top 5 CPU-consuming processes with command paths\nps aux --sort=-%cpu | head -n 6\n\n# 2. Monitor CPU utilization per core every 2 seconds\nmpstat -P ALL 2 3\n\n# 3. Profile system calls of offending PID\nsudo strace -p 14205 -c\n```",
+    "real_world_use_case": "A production web application reports severe slowdown. The sysadmin runs `top`, identifies a Python background process consuming 100% of 4 cores, runs `strace -p 2415`, and discovers an unhandled database retry loop hammering a disconnected Redis cache.",
+    "related_concepts": ["linux_process_management", "linux_server_troubleshooting", "troubleshoot_memory_utilization_issues"],
+    "interview_questions": [
+      {
+        "question": "If top shows 100% CPU utilization, but %wa (I/O wait) is 80% and %us is only 15%, what is the actual bottleneck?",
+        "answer": "The bottleneck is disk or network storage I/O, not CPU capacity. The CPU is spending 80% of its time completely idle waiting for disk read/write requests to complete."
+      }
+    ],
+    "troubleshooting_guidance": "If CPU Steal (`%st`) is high on a cloud virtual machine (EC2): The underlying physical host is oversubscribed and other virtual machines on the same hardware are hogging physical CPU. On T2/T3 instances, check your CPU Credit Balance in CloudWatch.",
+    "patterns": [
+      "how to troubleshoot high cpu usage in linux",
+      "how to find which process is consuming high cpu in linux",
+      "difference between cpu user system and iowait in top",
+      "what is cpu steal time in ec2 cloud instances",
+      "how to use strace to debug a high cpu process"
+    ],
+    "responses": [
+      "### Troubleshooting Linux High CPU Usage\n\n**Definition**: The diagnostic workflow to pinpoint runaway processes and compute bottlenecks.\n\n#### 1. Instant Health Check\n```bash\nuptime                         # Check load vs total cores (nproc)\nps aux --sort=-%cpu | head -6  # Identify top 5 CPU hog processes\ntop -c                         # Press Shift+P to sort by CPU%\n```\n\n#### 2. Decode `top` CPU Metrics\n• **`%us` (User)**: Heavy app code, calculation, or infinite loops.\n• **`%sy` (System)**: Kernel syscall overhead or lock contention.\n• **`%wa` (I/O Wait)**: **Disk bottleneck!** CPU is waiting on slow storage.\n• **`%st` (Steal)**: Cloud hypervisor is starving your VM of physical CPU.\n\n#### 3. Resolution\nGraceful kill: `kill -15 <PID>` $\\rightarrow$ Forced kill: `kill -9 <PID>`."
+    ]
+  },
+  {
+    "tag": "troubleshoot_disk_space_full",
+    "domain": "troubleshooting",
+    "topic_name": "Troubleshooting Disk Space Full and Inode Exhaustion",
+    "difficulty_level": "intermediate",
+    "definition": "A systematic diagnostic guide to resolve 'No space left on device' errors caused by block storage exhaustion, unrotated log files, or exhausted filesystem inodes.",
+    "detailed_explanation": "1. Two Distinct Causes of 'No Space Left on Device':\n• Cause A: Disk Block Storage Full (100% capacity in `df -h`).\n• Cause B: Inode Exhaustion (100% capacity in `df -i`), caused by millions of zero-byte session or cache files.\n\n2. The Hidden Space Trap (Deleted but Open Files):\n• In Linux, deleting a file with `rm` unlinks the directory pointer. However, if a running process holds an open file descriptor to that file, the kernel keeps the disk blocks allocated until the process terminates!\n• Symptom: `df -h` shows 100% full, but `du -sh /*` accounts for only 20 GB of a 100 GB disk.\n• Diagnostic Tool: `sudo lsof +L1` (lists unlinked open files).\n\n3. Safe Remediation Steps:\n• Truncate active log files safely using `> /path/to/log` (do NOT delete with `rm` while the process is actively writing to it).\n• Clean APT/DNF package caches (`sudo apt clean` or `sudo dnf clean all`).\n• Clean systemd journal logs: `sudo journalctl --vacuum-time=3d`.\n• Clean Docker containers: `docker system prune -af --volumes`.",
+    "how_it_works": "The Virtual Filesystem (VFS) frees physical disk blocks only when two conditions are met: (1) The hard link count in the inode reaches 0. (2) The open file descriptor count for that inode across all running processes reaches 0.",
+    "practical_example": "Finding large directories and identifying open unlinked files via CLI:\n```bash\n# 1. Check disk capacity and inodes\ndf -h\ndf -i\n\n# 2. Find top 10 largest directories in /\nsudo du -h --max-depth=1 / 2>/dev/null | sort -hr | head -n 10\n\n# 3. Find deleted files still held open by processes\nsudo lsof +L1\n\n# 4. Safely truncate an active log without restarting service\n> /var/log/nginx/access.log\n```",
+    "real_world_use_case": "A database server crashes with 'Disk Full'. The admin runs `du -sh /*` and finds only 15 GB of files on a 50 GB partition. Running `lsof +L1` reveals an unrotated 35 GB application log file held open by a crashed background worker. Restarting the worker releases the 35 GB instantly.",
+    "related_concepts": ["linux_disk_and_memory", "linux_log_management", "linux_server_troubleshooting"],
+    "interview_questions": [
+      {
+        "question": "Why does df -h show 100% disk usage even after you deleted a 20 GB log file with 'rm'?",
+        "answer": "In Linux, 'rm' only removes the directory entry (unlinks it). If a running process (like Nginx or a Java daemon) still has an open file descriptor to that file, the kernel continues to hold the disk blocks allocated. Run 'lsof +L1' to identify the process, and restart or reload the service to release the blocks."
+      },
+      {
+        "question": "What should you do if df -h shows 50% free space, but applications fail with 'No space left on device'?",
+        "answer": "Check inode utilization using 'df -i'. If all inodes are consumed (100%), the filesystem cannot allocate metadata entries for new files. Find and purge millions of tiny temporary or session files (e.g., in /var/spool or /tmp) to free inodes."
+      }
+    ],
+    "troubleshooting_guidance": "Never delete actively written log files with `rm`. Truncate them with `> /path/to/logfile` so the existing file descriptor remains intact while the size shrinks to zero bytes immediately.",
+    "patterns": [
+      "how to fix no space left on device in linux",
+      "why is disk full after deleting files in linux",
+      "how to find open deleted files with lsof",
+      "what is inode exhaustion in linux and how to fix it",
+      "how to safely clear log files without restarting service"
+    ],
+    "responses": [
+      "### Troubleshooting Disk Space Full & Inodes\n\n**Definition**: Resolving \"No space left on device\" errors caused by block exhaustion or locked file descriptors.\n\n#### 1. The 3 Diagnostic Steps\n1. Check block capacity: **`df -h`**\n2. Check inode capacity: **`df -i`** *(if inodes = 100%, disk is full even with gigabytes free!)*\n3. Find large directories: **`sudo du -h --max-depth=1 /var | sort -hr | head -5`**\n\n#### 2. The Hidden Space Trap (Open Deleted Files)\nIf `df -h` shows 100% full but `du` shows empty space, a running process is holding open a deleted file!\n• Detect: **`sudo lsof +L1`**\n• Fix: Restart the offending service to release the disk blocks.\n\n#### 3. Golden Rule\n**Never `rm` active log files!** Truncate them safely with: `> /var/log/app.log`."
+    ]
+  },
+  {
+    "tag": "troubleshoot_memory_utilization_issues",
+    "domain": "troubleshooting",
+    "topic_name": "Troubleshooting Linux Memory Utilization and OOM Killer",
+    "difficulty_level": "intermediate",
+    "definition": "A systematic triage guide to diagnose memory exhaustion, memory leaks, high swap paging, and Out-of-Memory (OOM) Killer crashes on Linux servers.",
+    "detailed_explanation": "1. Understanding Linux Memory Architecture:\n• Total RAM = Used + Free + Buffers/Cache.\n• The Linux kernel uses idle RAM for Buffers and Page Cache to optimize disk I/O.\n• 'Available' Memory in `free -h` is the only accurate health indicator; it represents unallocated memory plus cached memory that can be evicted instantly.\n\n2. Symptoms of True Memory Pressure:\n• Available RAM drops below 5% of Total RAM.\n• Active Swap Activity: `vmstat 1` shows high swap-in (`si`) and swap-out (`so`) rates, indicating memory thrashing.\n• High System Load: CPU spikes because the kernel spends 100% of its time scanning and swapping memory pages.\n\n3. The Out-Of-Memory (OOM) Killer:\n• When physical RAM and swap are exhausted, the kernel invokes the OOM Killer to prevent a full system freeze.\n• The kernel assigns an `oom_score` to every running process based on memory footprint and sacrifices the highest-scoring non-root process.\n• Evidence: Recorded in `/var/log/syslog` and `dmesg -T` as *'Out of memory: Killed process <PID>'*.",
+    "how_it_works": "The kernel's `kswapd` daemon activates when free memory dips below low watermarks. It evicts clean page caches, flushes dirty pages to disk, and pushes anonymous memory pages to Swap. If allocation requests fail, the OOM Killer terminates the process.",
+    "practical_example": "Diagnosing memory bottlenecks and checking for OOM crashes via CLI:\n```bash\n# 1. Check memory in human-readable format\nfree -h\n\n# 2. Check real-time swap in (si) and swap out (so) rates\nvmstat 1 5\n\n# 3. Check if OOM Killer terminated any process recently\nsudo dmesg -T | grep -i oom\n\n# 4. Top 10 memory-consuming processes\nps aux --sort=-%mem | head -n 11\n```",
+    "real_world_use_case": "A Java application microservice crashes intermittently at 3:00 AM. The engineer runs `dmesg -T | grep -i 'killed process'`, confirms the Linux OOM Killer sacrificed the JVM process because the JVM heap was configured for 14 GB on a 16 GB server, leaving insufficient memory for the host OS and kernel buffers.",
+    "related_concepts": ["linux_disk_and_memory", "linux_process_management", "troubleshoot_linux_high_cpu_usage"],
+    "interview_questions": [
+      {
+        "question": "How do you know if a Linux process was terminated by the OOM Killer?",
+        "answer": "Check the kernel ring buffer using 'dmesg -T | grep -i oom' or inspect /var/log/syslog (or /var/log/messages). The kernel will explicitly log 'Out of memory: Killed process <PID> (<name>)' along with memory allocation tables."
+      },
+      {
+        "question": "Why is high 'used' memory in free -h not necessarily a sign of a memory problem?",
+        "answer": "Linux utilizes free RAM as a cache (Page Cache and Buffers) to accelerate filesystem reads and writes. This memory is dynamically and instantly reclaimable whenever applications request RAM; only low 'available' memory indicates an actual shortage."
+      }
+    ],
+    "troubleshooting_guidance": "To protect a mission-critical process (like `sshd` or an in-memory database) from being killed by the OOM Killer, set its `oom_score_adj` to `-1000` via `/proc/<PID>/oom_score_adj`.",
+    "patterns": [
+      "how to troubleshoot memory issues in linux",
+      "how to check if oom killer killed a process in linux",
+      "why available memory differs from cached memory in linux",
+      "how to find top memory consuming processes with ps",
+      "what causes swap thrashing in linux"
+    ],
+    "responses": [
+      "### Troubleshooting Linux Memory & The OOM Killer\n\n**Definition**: Diagnosing memory leaks, swap thrashing, and process crashes caused by memory exhaustion.\n\n#### 1. The Real Health Indicator\nIn `free -h`, always inspect the **`available`** column, NOT `free`! Linux deliberately uses unused RAM for disk caching (`buff/cache`).\n\n#### 2. Detect OOM Killer Crashes\nIf a service abruptly terminates without warning, check kernel logs:\n```bash\nsudo dmesg -T | grep -i oom\n# Out of memory: Killed process 14210 (java)\n```\n\n#### 3. Top Memory Consumers\nRun `ps aux --sort=-%mem | head -10` to identify memory-leaking processes."
+    ]
+  }
+]

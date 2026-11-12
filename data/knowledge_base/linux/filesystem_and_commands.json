@@ -1,0 +1,71 @@
+[
+  {
+    "tag": "linux_filesystem_hierarchy",
+    "domain": "linux",
+    "topic_name": "Linux Filesystem Hierarchy Standard (FHS)",
+    "difficulty_level": "beginner",
+    "definition": "The Filesystem Hierarchy Standard (FHS) defines the directory structure and directory contents in Linux and Unix-like operating systems, starting from the single root directory ('/').",
+    "detailed_explanation": "Unlike Windows with drive letters (C:, D:), Linux represents everything as a single inverted tree starting from the root directory (`/`).\n\nCore FHS Directories:\n• `/` (Root): Top-level root directory containing all files and mounted drives.\n• `/bin` & `/usr/bin`: Essential user binaries and common executable commands (`ls`, `cp`, `grep`). In modern distros, `/bin` is a symlink to `/usr/bin`.\n• `/sbin` & `/usr/sbin`: System binaries reserved for administrators (`fdisk`, `iptables`, `reboot`).\n• `/etc`: Host-specific configuration files and system startup settings (e.g., `/etc/passwd`, `/etc/fstab`, `/etc/ssh/sshd_config`). Contains text files, never binaries.\n• `/home`: Home directories for regular human users (e.g., `/home/ubuntu`, `/home/john`).\n• `/root`: The dedicated home directory for the superuser (root).\n• `/var`: Variable data that changes dynamically during runtime (logs in `/var/log`, databases, spool queues, `/var/www`).\n• `/tmp`: Temporary files automatically cleared upon system reboot or by systemd-tmpfiles.\n• `/dev`: Device files representing physical hardware (`/dev/sda` for disk, `/dev/null` for black-hole output discard).\n• `/proc`: Virtual pseudo-filesystem exposing real-time kernel and process states in RAM (`/proc/cpuinfo`, `/proc/meminfo`, `/proc/<PID>`).\n• `/sys`: Virtual filesystem exposing hardware and kernel driver parameters.\n• `/opt`: Optional third-party add-on application software packages.\n• `/mnt` & `/media`: Mount points for temporarily mounted storage filesystems.",
+    "how_it_works": "The Virtual Filesystem (VFS) abstracts different physical disk partitions, network filesystems (NFS), and virtual RAM filesystems (`/proc`, `/sys`) into one unified directory hierarchy. Software accesses all files using standard POSIX paths regardless of physical storage location.",
+    "practical_example": "Exploring the Linux filesystem structure via CLI:\n```bash\n# Inspect root directory layout\nls -lah /\n\n# Check system memory from the /proc virtual filesystem\ncat /proc/meminfo | grep MemTotal\n\n# Check CPU model from /proc\ncat /proc/cpuinfo | grep 'model name' | head -n 1\n```",
+    "real_world_use_case": "A Linux sysadmin diagnoses a disk space alarm by checking `/var/log` where runaway debug logs accumulated, edits `/etc/systemd/system/myapp.service` to update the application configuration, and verifies running PID details inside `/proc/1245/status`.",
+    "related_concepts": ["linux_file_commands", "linux_permissions_and_ownership", "linux_disk_and_memory"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between /etc, /var, and /proc in Linux?",
+        "answer": "/etc contains static system and application configuration text files. /var contains variable runtime data that grows dynamically (such as log files in /var/log). /proc is not stored on physical disk; it is a virtual pseudo-filesystem created in RAM by the kernel exposing real-time process and hardware state."
+      },
+      {
+        "question": "What is /dev/null and how is it used?",
+        "answer": "/dev/null is a special character device (the 'bit bucket' or black hole) that discards all data written to it and returns EOF (End-Of-File) on read. It is commonly used in bash scripts to suppress unwanted stdout or stderr output (e.g., command > /dev/null 2>&1)."
+      }
+    ],
+    "troubleshooting_guidance": "If a server refuses to boot with 'Read-only file system', the root filesystem (`/`) encountered disk errors and was remounted read-only by the kernel to prevent data corruption. Boot into single-user rescue mode and run `fsck` on the root disk partition.",
+    "patterns": [
+      "what is the linux filesystem hierarchy",
+      "explain fhs in linux",
+      "what is the difference between etc var and proc",
+      "what is stored in the etc directory in linux",
+      "what does dev null do in linux",
+      "explain root directory structure in linux"
+    ],
+    "responses": [
+      "### Linux Filesystem Hierarchy Standard (FHS)\n\n**Definition**: The standardized directory tree organizing all files, devices, configurations, and processes under the single root directory (`/`).\n\n#### 1. Crucial Directory Map\n• **`/` (Root)**: The foundation of the entire system.\n• **`/etc`**: System & application **configuration files** (`/etc/ssh`, `/etc/hosts`).\n• **`/var`**: Variable dynamic data (logs in **`/var/log`**, mail, `/var/www`).\n• **`/proc`**: Virtual in-memory filesystem exposing kernel & process stats (`/proc/cpuinfo`, `/proc/meminfo`).\n• **`/bin` & `/sbin`**: Essential user and administrative executable binaries.\n• **`/home` & `/root`**: Personal workspaces for standard users and the superuser.\n• **`/dev`**: Device nodes (`/dev/sda` disks, `/dev/null` discard sink).\n• **`/tmp`**: Temporary scratch space wiped on reboot.\n\n#### 2. Golden Rule\nIn Linux, **\"Everything is a file\"** — hardware devices, processes, and network sockets are all represented as files in the directory tree."
+    ]
+  },
+  {
+    "tag": "linux_file_commands",
+    "domain": "linux",
+    "topic_name": "Linux File and Directory Management Commands",
+    "difficulty_level": "beginner",
+    "definition": "Essential terminal commands used to navigate, view, manipulate, search, and manage files and directories in Linux systems.",
+    "detailed_explanation": "Core File Management Commands:\n1. Navigation & Listing:\n• `pwd`: Print Working Directory.\n• `cd`: Change directory (`cd ..` parent, `cd ~` home, `cd -` previous).\n• `ls`: List directory contents (`ls -l` long format, `ls -a` include hidden files, `ls -lh` human-readable sizes).\n\n2. Creating & Copying:\n• `mkdir -p /path/to/nested/dir`: Create directory and any missing parent directories.\n• `touch file.txt`: Create empty file or update timestamp.\n• `cp -r src/ dst/`: Copy files or directories recursively.\n• `mv old.txt new.txt`: Move or rename files.\n\n3. Viewing & Inspecting:\n• `cat file.txt`: Output entire file content to terminal.\n• `less file.txt`: Interactive pagination (search with `/`, quit with `q`).\n• `head -n 20 file.txt`: View first 20 lines.\n• `tail -n 50 -f /var/log/syslog`: View last 50 lines and follow additions in real time.\n\n4. Powerful Search Tools:\n• `grep -rn 'ERROR' /var/log/`: Search recursively for text patterns with line numbers.\n• `find /var/log -type f -name '*.log' -mtime +7`: Find all log files modified more than 7 days ago.",
+    "how_it_works": "Commands read from standard input (stdin / fd 0), write results to standard output (stdout / fd 1), and emit errors to standard error (stderr / fd 2). Pipes (`|`) chain the stdout of one process directly to the stdin of another process in memory.",
+    "practical_example": "Real-world file analysis command pipeline:\n```bash\n# Find the top 5 largest files in /var/log\nsudo find /var/log -type f -exec du -h {} + | sort -hr | head -n 5\n\n# Search for SSH login failures in real-time\nsudo tail -f /var/log/auth.log | grep --line-buffered 'Failed password'\n```",
+    "real_world_use_case": "A system administrator uses `tail -f /var/log/nginx/error.log | grep -E '502|500'` during a web application release to immediately catch runtime server crashes as they occur.",
+    "related_concepts": ["linux_filesystem_hierarchy", "linux_permissions_and_ownership", "linux_bash_scripting"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between find and grep in Linux?",
+        "answer": "find searches directory trees for files and directories based on metadata (name, size, modification time, file type). grep searches *inside* file contents for lines matching specific text patterns or regular expressions."
+      },
+      {
+        "question": "How does tail -f work under the hood?",
+        "answer": "tail -f uses Linux inotify kernel system calls (or polling) to watch the file descriptor for newly appended data, printing additions to the console in real time without closing the file."
+      }
+    ],
+    "troubleshooting_guidance": "If `rm -rf` fails with 'Operation not permitted' even for root, check if the immutable file attribute is set using `lsattr file.txt`. Remove the immutable bit using `sudo chattr -i file.txt` before deleting.",
+    "patterns": [
+      "what are common linux file commands",
+      "how to use grep and find in linux",
+      "how to view logs in real time with tail",
+      "difference between find and grep in linux",
+      "how to copy and move files in linux terminal",
+      "what does ls -lah do in linux"
+    ],
+    "responses": [
+      "### Linux File & Directory Commands Cheat Sheet\n\n**Definition**: The primary terminal toolkit for navigating, searching, and managing files on Linux systems.\n\n#### 1. Navigation & Inspection\n• `ls -lah`: List all files with permissions, owners, and human-readable sizes.\n• `cd /var/log && pwd`: Switch directory and display absolute path.\n• `tail -f -n 100 app.log`: Follow the last 100 lines of an actively written log file in real-time.\n• `less file.txt`: Scroll through large files efficiently without filling RAM.\n\n#### 2. Manipulation\n• `cp -r folder/ backup/`: Recursive directory copy.\n• `mv file.txt /tmp/`: Move or rename file.\n• `mkdir -p a/b/c`: Create nested directory trees safely.\n\n#### 3. Power Search Duo\n• **`grep -rn \"pattern\" /dir/`**: Search for text *inside* files.\n• **`find /dir -type f -name \"*.log\"`**: Search for files *by name or size*."
+    ]
+  }
+]
+

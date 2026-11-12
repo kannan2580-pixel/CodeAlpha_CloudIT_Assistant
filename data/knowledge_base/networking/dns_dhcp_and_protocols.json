@@ -1,0 +1,102 @@
+[
+  {
+    "tag": "networking_dns_and_dhcp",
+    "domain": "networking",
+    "topic_name": "DNS Resolution and DHCP (DORA Process)",
+    "difficulty_level": "intermediate",
+    "definition": "DNS (Domain Name System) translates human-friendly hostnames into numeric IP addresses, while DHCP (Dynamic Host Configuration Protocol) automatically assigns IP configurations to devices joining a network.",
+    "detailed_explanation": "1. DNS (The Internet's Phonebook):\n• Hierarchical Structure: Root DNS servers (`.`) $\\rightarrow$ Top-Level Domain (TLD) servers (`.com`, `.org`) $\\rightarrow$ Authoritative Name Servers (`ns-1.awsdns.com`).\n• Common DNS Record Types:\n  - A: Maps hostname to IPv4 address (e.g., `example.com` $\\rightarrow$ `93.184.216.34`).\n  - AAAA: Maps hostname to IPv6 address.\n  - CNAME (Canonical Name): Alias pointing to another domain name (cannot be placed on zone apex).\n  - MX (Mail Exchange): Directs email to mail servers with priority numbers.\n  - TXT: Holds text data; used for domain verification, SPF (Sender Policy Framework), and DKIM to stop email spoofing.\n  - NS: Delegates a DNS zone to authoritative nameservers.\n  - TTL (Time To Live): Seconds resolvers cache the record before re-querying.\n\n2. DHCP (Dynamic Host Configuration Protocol):\n• Operates on UDP ports 67 (server) and 68 (client).\n• DORA Process:\n  1. **D**iscover: Client broadcasts a DHCPDISCOVER message across the local network.\n  2. **O**ffer: DHCP server responds with DHCPOFFER proposing an IP address, subnet mask, default gateway, and DNS servers.\n  3. **R**equest: Client broadcasts DHCPREQUEST accepting the offered IP lease.\n  4. **A**cknowledge: Server sends DHCPACK confirming the lease duration.",
+    "how_it_works": "DNS Recursive Resolution:\n1. Browser checks local cache and OS hosts file (`/etc/hosts`).\n2. Queries Recursive Resolver (ISP or `8.8.8.8`).\n3. Resolver queries Root Server (`.`), which refers it to `.com` TLD.\n4. Resolver queries `.com` TLD, which refers to Authoritative Nameserver.\n5. Authoritative Nameserver returns the 'A' record IP.\n6. Resolver caches the IP according to TTL and returns it to your browser.",
+    "practical_example": "Querying DNS records and inspecting DHCP leases in Linux:\n```bash\n# 1. Trace full DNS resolution path\ndig +trace example.com\n\n# 2. Query MX mail records directly from Cloudflare DNS (1.1.1.1)\ndig @1.1.1.1 google.com MX +short\n\n# 3. Renew DHCP lease on Linux\nsudo dhclient -r eth0 && sudo dhclient eth0\n```",
+    "real_world_use_case": "When an employee opens their laptop in an office, DHCP automatically hands them IP `10.50.2.145`, subnet mask `255.255.255.0`, default gateway `10.50.2.1`, and corporate DNS `10.50.0.10`, allowing instant internet access without manual IP configuration.",
+    "related_concepts": ["networking_tcp_and_udp", "networking_common_ports_and_protocols", "aws_route53"],
+    "interview_questions": [
+      {
+        "question": "Explain the 4 steps of the DHCP DORA process.",
+        "answer": "1. Discover: Client broadcasts seeking a DHCP server. 2. Offer: Server unicasts/broadcasts an IP lease offer. 3. Request: Client broadcasts accepting the offer. 4. Acknowledge: Server confirms the lease agreement with network parameters."
+      },
+      {
+        "question": "What is the difference between an Authoritative DNS server and a Recursive DNS resolver?",
+        "answer": "A Recursive Resolver (like Google 8.8.8.8) is the agent that queries the hierarchy on behalf of the client and caches answers. An Authoritative Nameserver holds the actual source-of-truth DNS record files (like Route 53 or Cloudflare) for that specific domain."
+      }
+    ],
+    "troubleshooting_guidance": "If a server cannot resolve domain names: (1) Check `/etc/resolv.conf` for valid `nameserver` IPs. (2) Test if DNS port 53 is reachable via `nc -zv 8.8.8.8 53`. (3) Verify using `dig @8.8.8.8 example.com`. If direct query succeeds, the local DNS forwarder or router DNS proxy is failing.",
+    "patterns": [
+      "how does dns resolution work step by step",
+      "what is dhcp dora process",
+      "difference between a record cname and mx record in dns",
+      "how to troubleshoot dns failure in linux with dig",
+      "what is ttl in domain name system"
+    ],
+    "responses": [
+      "### DNS Resolution and DHCP (DORA)\n\n**Definition**: **DNS** translates human domain names into IP addresses; **DHCP** automatically configures host IP settings upon network connection.\n\n#### 1. DNS Resolution in 4 Steps\n1. Browser checks local cache $\\rightarrow$ asks **Recursive Resolver** (e.g., `8.8.8.8`).\n2. Resolver asks **Root Server** (`.`) $\\rightarrow$ points to **TLD Server** (`.com`).\n3. Resolver asks **TLD Server** $\\rightarrow$ points to **Authoritative Nameserver**.\n4. Authoritative server returns the **A record IP** (cached according to TTL).\n\n#### 2. DHCP DORA Handshake (UDP 67/68)\n• **D**iscover $\\rightarrow$ Client broadcasts asking for an IP.\n• **O**ffer $\\rightarrow$ Server offers an available IP.\n• **R**equest $\\rightarrow$ Client requests the offered IP.\n• **A**cknowledge $\\rightarrow$ Server locks in the lease."
+    ]
+  },
+  {
+    "tag": "networking_tcp_and_udp",
+    "domain": "networking",
+    "topic_name": "TCP vs UDP Transport Protocols and 3-Way Handshake",
+    "difficulty_level": "intermediate",
+    "definition": "TCP (Transmission Control Protocol) is a reliable, connection-oriented Layer 4 protocol with error checking and flow control, while UDP (User Datagram Protocol) is a lightweight, connectionless protocol prioritizing speed over guaranteed delivery.",
+    "detailed_explanation": "1. TCP (Transmission Control Protocol):\n• Connection-Oriented: Establishes a formal stateful connection before transmitting payload data.\n• Reliability: Guarantees delivery via Acknowledgments (ACK); retransmits lost packets.\n• In-Order Delivery: Uses Sequence Numbers to reassemble packets in exact order.\n• Flow Control & Congestion Control: Uses Sliding Window algorithms to prevent overwhelming the receiver or network buffers.\n• Overhead: 20-byte header.\n• Use Cases: Web (HTTP/HTTPS), File transfers (FTP/SFTP), Remote shell (SSH), Databases.\n\n2. TCP 3-Way Handshake (Connection Establishment):\n• Step 1 (SYN): Client sends a SYN (Synchronize) packet with an Initial Sequence Number (ISN).\n• Step 2 (SYN-ACK): Server responds with SYN-ACK (acknowledging client's ISN + providing its own ISN).\n• Step 3 (ACK): Client replies with ACK. Connection state is now **ESTABLISHED**.\n\n3. TCP 4-Way Handshake (Connection Termination):\n• Client sends FIN $\\rightarrow$ Server sends ACK $\\rightarrow$ Server sends FIN $\\rightarrow$ Client sends ACK $\\rightarrow$ Connection closed.\n\n4. UDP (User Datagram Protocol):\n• Connectionless: Sends datagrams immediately with zero handshake ('fire and forget').\n• No Guarantees: No acknowledgments, no retransmissions, no ordering, no flow control.\n• Overhead: Minimal 8-byte header (ultra-low latency).\n• Use Cases: Real-time video/voice streaming (VoIP, Zoom), Gaming, DNS queries (port 53), DHCP, NTP.",
+    "how_it_works": "In TCP, both endpoints maintain state machine tables (`SYN_SENT`, `SYN_RECV`, `ESTABLISHED`, `TIME_WAIT`). If an ACK is not received within the Retransmission Timeout (RTO), TCP re-sends the packet. In UDP, the kernel simply prepends source/dest ports and checksum and emits the packet immediately.",
+    "practical_example": "Analyzing active TCP connection states in Linux:\n```bash\n# Show count of TCP connections by state\nss -tan | awk '{print $1}' | sort | uniq -c\n# 12 ESTAB\n#  4 LISTEN\n#  2 TIME-WAIT\n```",
+    "real_world_use_case": "A live-streaming platform uses UDP (via WebRTC) for real-time video broadcasting (where a dropped frame is imperceptible and preferable to buffering lag), while using TCP for financial subscription billing transactions where not a single byte can be lost.",
+    "related_concepts": ["networking_osi_model", "networking_common_ports_and_protocols", "networking_http_and_https"],
+    "interview_questions": [
+      {
+        "question": "Describe the TCP 3-Way Handshake in detail.",
+        "answer": "1. Client sends SYN (Sequence = X) to Server. 2. Server receives SYN, allocates buffers, and sends SYN-ACK (Sequence = Y, Acknowledgment = X + 1). 3. Client responds with ACK (Acknowledgment = Y + 1). Both endpoints transition to ESTABLISHED state."
+      },
+      {
+        "question": "What is the purpose of the TIME_WAIT state in TCP?",
+        "answer": "TIME_WAIT ensures that the remote endpoint received the final ACK closing the connection (if lost, the server can retransmit the FIN), and prevents delayed duplicate packets from an old connection from interfering with a newly opened connection on the same port."
+      }
+    ],
+    "troubleshooting_guidance": "If a server is overwhelmed with thousands of connections in `SYN_RECV` state, it is under a **SYN Flood attack**. Mitigate by enabling TCP SYN Cookies in the Linux kernel: `sudo sysctl -w net.ipv4.tcp_syncookies=1`.",
+    "patterns": [
+      "difference between tcp and udp in networking",
+      "what is the tcp 3 way handshake",
+      "why is tcp connection oriented and udp connectionless",
+      "what is the time wait state in tcp",
+      "when should you use udp instead of tcp"
+    ],
+    "responses": [
+      "### TCP vs UDP & The 3-Way Handshake\n\n**Definition**: The two core Transport Layer (Layer 4) protocols that deliver data between network applications.\n\n#### 1. Comparison Matrix\n• **Connection**: TCP is **Connection-Oriented** (handshake required); UDP is **Connectionless** (fire & forget).\n• **Reliability**: TCP **guarantees delivery** via ACKs and retransmissions; UDP has **no retransmission**.\n• **Ordering**: TCP guarantees strict packet order (sequence numbers); UDP packets can arrive out of order.\n• **Header Size**: TCP has a **20-byte** header; UDP has a lightweight **8-byte** header.\n• **Best For**: TCP is for web/files/SSH; UDP is for live video/voice/gaming/DNS.\n\n#### 2. The TCP 3-Way Handshake\n1. **Client $\\rightarrow$ Server**: `SYN` (Let's synchronize sequence numbers)\n2. **Server $\\rightarrow$ Client**: `SYN-ACK` (Acknowledged! Here is my sequence number)\n3. **Client $\\rightarrow$ Server**: `ACK` (Connection **ESTABLISHED**)"
+    ]
+  },
+  {
+    "tag": "networking_common_ports_and_protocols",
+    "domain": "networking",
+    "topic_name": "Common Network Ports and Protocols",
+    "difficulty_level": "beginner",
+    "definition": "Network ports are 16-bit numeric identifiers (ranging from 0 to 65535) used by the Transport Layer to route network traffic to specific software applications and daemons running on an operating system.",
+    "detailed_explanation": "Port Range Classifications:\n• Well-Known Ports: 0 – 1023 (reserved for standard system services; requires root privileges on Unix/Linux to bind).\n• Registered Ports: 1024 – 49151 (assigned by IANA for specific vendor services, e.g., MySQL 3306).\n• Dynamic / Ephemeral / Private Ports: 49152 – 65535 (used temporarily by operating systems as outbound client source ports).\n\nTop Standard Ports Every Engineer Must Know:\n• 20/21: FTP (File Transfer Protocol - Data / Control)\n• 22: SSH (Secure Shell) & SFTP\n• 25: SMTP (Simple Mail Transfer Protocol - server-to-server email delivery)\n• 53: DNS (Domain Name System - UDP for queries, TCP for zone transfers)\n• 67/68: DHCP (Server / Client)\n• 80: HTTP (Unencrypted World Wide Web)\n• 110: POP3 (Post Office Protocol v3 for reading email)\n• 123: NTP (Network Time Protocol - clock synchronization)\n• 143: IMAP (Internet Message Access Protocol - email)\n• 443: HTTPS (HTTP over TLS/SSL encrypted web)\n• 445: SMB (Server Message Block - Windows file sharing)\n• 3306: MySQL / MariaDB database\n• 3389: RDP (Remote Desktop Protocol for Windows)\n• 5432: PostgreSQL database\n• 6379: Redis in-memory cache\n• 8080 / 8443: Alternative HTTP/HTTPS (Tomcat, Spring, proxy listeners)",
+    "how_it_works": "A complete network socket connection is uniquely identified by an OS 5-tuple: `(Source IP, Source Port, Destination IP, Destination Port, Protocol)`. When your browser connects to `https://aws.amazon.com`, it picks a random ephemeral source port (e.g., 54218) and connects to destination port 443.",
+    "practical_example": "Checking listening ports and testing remote port reachability in Linux:\n```bash\n# List all listening ports with process names\nsudo ss -tulpn\n\n# Test if remote port 443 is open using netcat (nc)\nnc -zv 93.184.216.34 443\n# Connection to 93.184.216.34 443 port [tcp/https] succeeded!\n```",
+    "real_world_use_case": "Cloud security groups and enterprise perimeter firewalls are configured using port numbers: allow inbound port 443 to the Application Load Balancer from `0.0.0.0/0`, allow port 22 from the corporate VPN subnet only, and restrict port 5432 (Postgres) exclusively to application servers.",
+    "related_concepts": ["networking_tcp_and_udp", "linux_networking_commands", "aws_security_groups_and_nacls"],
+    "interview_questions": [
+      {
+        "question": "What is an Ephemeral Port and why is it necessary?",
+        "answer": "An ephemeral port is a short-lived transport-layer port dynamically allocated by the client's operating system (typically from range 49152-65535) as the source port for an outbound connection. It ensures response packets from the destination server can be routed back to the exact client process."
+      },
+      {
+        "question": "Does DNS use TCP or UDP?",
+        "answer": "DNS uses UDP port 53 by default for standard name lookups because UDP is fast and lightweight for single-packet request/response queries. However, DNS automatically falls back to TCP port 53 if the response payload exceeds 512 bytes (or EDNS limits), and for zone transfers between nameservers."
+      }
+    ],
+    "troubleshooting_guidance": "If a remote service is unreachable, run `nc -zv <IP> <PORT>` or `telnet <IP> <PORT>`. 'Connection refused' means the packet reached the server, but no application is listening on that port. 'Connection timed out' means a firewall, Security Group, or network router dropped the packet silently.",
+    "patterns": [
+      "what are common network ports and protocols",
+      "what port does ssh http and https use",
+      "what is the port for mysql postgres and redis",
+      "difference between well known and ephemeral ports",
+      "does dns use tcp or udp port 53"
+    ],
+    "responses": [
+      "### Common Network Ports & Protocols Cheat Sheet\n\n**Definition**: 16-bit numbers (0–65535) identifying network endpoints and services on a host.\n\n#### 1. Essential Ports to Memorize\n• **22**: **SSH** / SFTP (Secure Remote Terminal)\n• **53**: **DNS** (Domain Name System - UDP & TCP)\n• **80**: **HTTP** (Unencrypted Web)\n• **443**: **HTTPS** (Encrypted TLS Web)\n• **3306**: **MySQL** / MariaDB\n• **5432**: **PostgreSQL**\n• **6379**: **Redis** In-Memory Store\n• **8080**: Alternative HTTP / Web Proxies / Jenkins\n\n#### 2. Golden Diagnostic Rule\n• **\"Connection Refused\"** $\\rightarrow$ Host reached, but **service is down** / not listening.\n• **\"Connection Timed Out\"** $\\rightarrow$ **Firewall / Security Group** dropped the packet!"
+    ]
+  }
+]
+

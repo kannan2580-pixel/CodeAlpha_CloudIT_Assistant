@@ -1,0 +1,185 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 520" width="100%" height="100%" class="tech-diagram" role="img" aria-label="Recursive DNS Resolution Flow">
+  <title>Recursive DNS Resolution Flow</title>
+  <desc>Browser &#8594; Local DNS Resolver &#8594; Root Server &#8594; TLD Server &#8594; Authoritative Nameserver &#8594; A Record</desc>
+  <defs>
+    <!-- Card and Box Drop Shadows -->
+    <filter id="boxShadow" x="-10%" y="-10%" width="125%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="4" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+
+    <!-- Linear Gradients -->
+    <linearGradient id="bgCanvas" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0d1117" />
+      <stop offset="100%" stop-color="#161b22" />
+    </linearGradient>
+    <linearGradient id="panelGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1c212d" />
+      <stop offset="100%" stop-color="#141822" />
+    </linearGradient>
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#242b3d" />
+      <stop offset="100%" stop-color="#191e2b" />
+    </linearGradient>
+    <linearGradient id="accentBlue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3b82f6" />
+      <stop offset="100%" stop-color="#1d4ed8" />
+    </linearGradient>
+    <linearGradient id="accentCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#06b6d4" />
+      <stop offset="100%" stop-color="#0e7490" />
+    </linearGradient>
+    <linearGradient id="accentAmber" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f59e0b" />
+      <stop offset="100%" stop-color="#b45309" />
+    </linearGradient>
+    <linearGradient id="accentGreen" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#047857" />
+    </linearGradient>
+    <linearGradient id="accentPurple" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8b5cf6" />
+      <stop offset="100%" stop-color="#6d28d9" />
+    </linearGradient>
+
+    <!-- Directed Flow Markers -->
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#38bdf8" />
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#34d399" />
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#fbbf24" />
+    </marker>
+    <marker id="arrowPurple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#c084fc" />
+    </marker>
+    <marker id="arrowCyan" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#22d3ee" />
+    </marker>
+  </defs>
+
+  <style>
+    .title-text { font-family: system-ui, -apple-system, sans-serif; font-size: 16px; font-weight: 700; fill: #f8fafc; }
+    .subtitle-text { font-family: system-ui, -apple-system, sans-serif; font-size: 11px; fill: #94a3b8; }
+    .badge-text { font-family: system-ui, -apple-system, sans-serif; font-size: 10px; font-weight: 700; fill: #22d3ee; text-transform: uppercase; letter-spacing: 0.05em; }
+    .box-title { font-family: system-ui, -apple-system, sans-serif; font-size: 13px; font-weight: 600; fill: #f1f5f9; }
+    .box-sub { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 10.5px; fill: #94a3b8; }
+    .box-detail { font-family: system-ui, -apple-system, sans-serif; font-size: 10px; fill: #cbd5e1; }
+    .flow-label { font-family: system-ui, -apple-system, sans-serif; font-size: 10px; font-weight: 600; fill: #38bdf8; }
+    .legend-title { font-family: system-ui, -apple-system, sans-serif; font-size: 11px; font-weight: 700; fill: #e2e8f0; }
+    .legend-desc { font-family: system-ui, -apple-system, sans-serif; font-size: 10px; fill: #94a3b8; }
+    .flow-line { stroke-width: 2; fill: none; }
+  </style>
+
+  <!-- Background Base Canvas -->
+  <rect width="840" height="520" fill="url(#bgCanvas)" rx="14" stroke="#252c3c" stroke-width="1.5" />
+
+  <!-- Top Title Bar -->
+  <g id="headerBanner" transform="translate(24, 20)">
+    <!-- Category Badge -->
+    <rect x="0" y="0" width="130" height="22" rx="11" fill="rgba(6, 182, 212, 0.15)" stroke="#06b6d4" stroke-width="1" />
+    <text x="65" y="15" text-anchor="middle" class="badge-text">Computer Networking</text>
+
+    <!-- Main Title &amp; Subtitle -->
+    <text x="145" y="17" class="title-text">Recursive DNS Resolution Flow</text>
+    <text x="145" y="34" class="subtitle-text">Browser &#8594; Local DNS Resolver &#8594; Root Server &#8594; TLD Server &#8594; Authoritative Nameserver &#8594; A Record</text>
+  </g>
+
+  <!-- DNS Resolution Architecture Canvas -->
+  <g transform="translate(20, 75)">
+    <!-- Client Browser -->
+    <g transform="translate(10, 140)">
+      <rect width="135" height="110" rx="8" fill="#132a22" stroke="#10b981" stroke-width="1.8" filter="url(#boxShadow)" />
+      <rect width="135" height="26" rx="8" fill="#047857" />
+      <text x="67" y="18" text-anchor="middle" class="box-title" fill="#ffffff">Client / Browser</text>
+      <text x="12" y="48" class="box-sub" fill="#a7f3d0">Host Machine</text>
+      <text x="12" y="66" class="box-detail" fill="#cbd5e1">&#8226; Browser Cache</text>
+      <text x="12" y="82" class="box-detail" fill="#cbd5e1">&#8226; OS /etc/hosts</text>
+      <text x="12" y="98" class="box-detail" fill="#6ee7b7">Query: api.app.com</text>
+    </g>
+
+    <!-- Recursive Resolver (ISP / 8.8.8.8 / 1.1.1.1) -->
+    <g transform="translate(230, 130)">
+      <rect width="170" height="130" rx="8" fill="#1e293b" stroke="#3b82f6" stroke-width="2" filter="url(#boxShadow)" />
+      <rect width="170" height="28" rx="8" fill="#1d4ed8" />
+      <text x="85" y="20" text-anchor="middle" class="box-title" fill="#ffffff">Recursive Resolver</text>
+      <g transform="translate(12, 42)">
+        <text x="0" y="14" class="box-sub" fill="#93c5fd">8.8.8.8 / 1.1.1.1</text>
+        <text x="0" y="32" class="box-detail" fill="#cbd5e1">&#8226; Checks Local Cache</text>
+        <text x="0" y="50" class="box-detail" fill="#cbd5e1">&#8226; Iterates across</text>
+        <text x="0" y="66" class="box-detail" fill="#cbd5e1">hierarchical servers</text>
+        <text x="0" y="84" class="box-detail" fill="#93c5fd">&#8226; Caches with TTL</text>
+      </g>
+    </g>
+
+    <!-- Query Step 1: Client to Resolver -->
+    <path d="M 145 170 L 226 170" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrowBlue)" />
+    <text x="185" y="162" text-anchor="middle" class="flow-label" font-size="9px">1. Query A</text>
+
+    <!-- Response Step 8: Resolver to Client -->
+    <path d="M 226 215 L 149 215" stroke="#34d399" stroke-width="2" marker-end="url(#arrowGreen)" />
+    <text x="187" y="232" text-anchor="middle" class="flow-label" font-size="9px" fill="#34d399">8. IP: 93.184.216.34</text>
+
+    <!-- Right Side: Hierarchical Nameservers -->
+    <!-- 1. Root DNS Server -->
+    <g transform="translate(530, 20)">
+      <rect width="250" height="80" rx="8" fill="#2d2218" stroke="#f59e0b" stroke-width="1.5" filter="url(#boxShadow)" />
+      <rect width="250" height="24" rx="8" fill="#b45309" />
+      <text x="125" y="17" text-anchor="middle" class="box-title" font-size="12px" fill="#ffffff">Root Nameserver (.)</text>
+      <text x="15" y="42" class="box-sub" fill="#fde68a">13 Global Root Server Clusters [a-m]</text>
+      <text x="15" y="58" class="box-detail" fill="#cbd5e1">Does not know IP; delegates to .com TLD</text>
+      <text x="15" y="72" class="box-sub" font-size="10px" fill="#fbbf24">Referral: Go ask .com TLD</text>
+    </g>
+
+    <!-- Steps 2 &amp; 3: Resolver <-> Root Server -->
+    <path d="M 400 150 Q 450 60 525 60" stroke="#fbbf24" stroke-width="1.8" fill="none" marker-end="url(#arrowAmber)" />
+    <text x="440" y="90" class="flow-label" font-size="9px" fill="#fbbf24">2. Who has .com?</text>
+    <path d="M 530 75 Q 460 75 404 165" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="3,3" fill="none" marker-end="url(#arrowAmber)" />
+    <text x="475" y="130" class="flow-label" font-size="9px" fill="#fbbf24">3. TLD NS List</text>
+
+    <!-- 2. TLD Nameserver -->
+    <g transform="translate(530, 140)">
+      <rect width="250" height="80" rx="8" fill="#1e1b2e" stroke="#8b5cf6" stroke-width="1.5" filter="url(#boxShadow)" />
+      <rect width="250" height="24" rx="8" fill="#6d28d9" />
+      <text x="125" y="17" text-anchor="middle" class="box-title" font-size="12px" fill="#ffffff">TLD Nameserver (.com)</text>
+      <text x="15" y="42" class="box-sub" fill="#e9d5ff">Managed by registry (e.g. Verisign)</text>
+      <text x="15" y="58" class="box-detail" fill="#cbd5e1">Knows Authoritative NS for app.com</text>
+      <text x="15" y="72" class="box-sub" font-size="10px" fill="#c084fc">Referral: Go ask ns1.app.com</text>
+    </g>
+
+    <!-- Steps 4 &amp; 5: Resolver <-> TLD Server -->
+    <path d="M 400 185 L 526 185" stroke="#c084fc" stroke-width="1.8" marker-end="url(#arrowPurple)" />
+    <text x="460" y="178" class="flow-label" font-size="9px" fill="#c084fc">4. Who has app.com?</text>
+    <path d="M 526 205 L 404 205" stroke="#c084fc" stroke-width="1.5" stroke-dasharray="3,3" marker-end="url(#arrowPurple)" />
+    <text x="460" y="220" class="flow-label" font-size="9px" fill="#c084fc">5. Auth NS info</text>
+
+    <!-- 3. Authoritative Nameserver -->
+    <g transform="translate(530, 260)">
+      <rect width="250" height="85" rx="8" fill="#132431" stroke="#06b6d4" stroke-width="1.5" filter="url(#boxShadow)" />
+      <rect width="250" height="24" rx="8" fill="#0e7490" />
+      <text x="125" y="17" text-anchor="middle" class="box-title" font-size="12px" fill="#ffffff">Authoritative NS (Route 53)</text>
+      <text x="15" y="42" class="box-sub" fill="#a5f3fc">Holds authoritative DNS zone file</text>
+      <text x="15" y="58" class="box-detail" fill="#cbd5e1">Has actual record: api.app.com A</text>
+      <text x="15" y="74" class="box-sub" font-size="10px" fill="#22d3ee">Answer: 93.184.216.34 (TTL 300s)</text>
+    </g>
+
+    <!-- Steps 6 &amp; 7: Resolver <-> Authoritative Server -->
+    <path d="M 400 230 Q 450 280 525 285" stroke="#22d3ee" stroke-width="1.8" fill="none" marker-end="url(#arrowCyan)" />
+    <text x="445" y="270" class="flow-label" font-size="9px" fill="#22d3ee">6. Resolve api?</text>
+    <path d="M 530 315 Q 460 315 404 250" stroke="#22d3ee" stroke-width="1.5" stroke-dasharray="3,3" fill="none" marker-end="url(#arrowCyan)" />
+    <text x="450" y="325" class="flow-label" font-size="9px" fill="#22d3ee">7. A = 93.184.216.34</text>
+
+    <!-- Common DNS Record Types Banner at Bottom -->
+    <g transform="translate(10, 360)">
+      <rect width="770" height="70" rx="8" fill="#141824" stroke="#3b82f6" stroke-width="1.2" />
+      <text x="18" y="20" class="box-title" fill="#60a5fa">&#128214; Fundamental DNS Record Types:</text>
+      <text x="18" y="38" class="box-detail" fill="#e2e8f0">&#8226; <tspan fill="#38bdf8" font-weight="700">A Record:</tspan> Maps hostname to IPv4 (api.com &#8594; 93.184.216.34) | <tspan fill="#34d399" font-weight="700">AAAA Record:</tspan> Maps hostname to IPv6 (2606:2800:220:1:248:1893:25c8:1946)</text>
+      <text x="18" y="54" class="box-detail" fill="#e2e8f0">&#8226; <tspan fill="#fbbf24" font-weight="700">CNAME:</tspan> Canonical alias (www.app.com &#8594; app.com) | <tspan fill="#c084fc" font-weight="700">MX:</tspan> Mail exchange mail servers | <tspan fill="#f43f5e" font-weight="700">TXT:</tspan> Verification, SPF, DKIM</text>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,243 @@
+[
+  {
+    "tag": "aws_vpc",
+    "domain": "aws",
+    "topic_name": "AWS VPC Architecture",
+    "difficulty_level": "intermediate",
+    "definition": "Amazon Virtual Private Cloud (Amazon VPC) lets you provision a logically isolated section of the AWS cloud where you can launch AWS resources in a virtual network that you define.",
+    "detailed_explanation": "A VPC gives you complete control over your virtual networking environment, including selection of your own IP address range (CIDR block), creation of subnets, and configuration of route tables and network gateways.\n\nKey VPC Building Blocks:\n1. IPv4 CIDR Block: Primary range between /16 (65,536 IPs) and /28 (16 IPs). Commonly `10.0.0.0/16`.\n2. Subnets: Segments of a VPC's IP address range assigned to a specific Availability Zone.\n3. Internet Gateway (IGW): Horizontally scaled, redundant VPC component that allows communication between your VPC and the internet.\n4. Route Tables: Sets of rules (routes) that determine where network traffic from your subnet or gateway is directed.\n5. NAT Gateways: Enables instances in a private subnet to connect to the internet while preventing internet connections from being initiated to those instances.\n6. VPC Peering: Connects two VPCs using AWS private network routes (non-transitive).\n7. AWS Transit Gateway: Acts as a regional network transit hub to interconnect thousands of VPCs and on-premises networks.",
+    "how_it_works": "When packets leave an EC2 instance, the hypervisor's virtual network interface evaluates the subnet's Route Table. If the destination matches the VPC CIDR block, it routes locally. If it matches `0.0.0.0/0` pointing to an Internet Gateway, traffic traverses the IGW with 1:1 NAT translation to the instance's public IP.",
+    "practical_example": "Creating a customized VPC via CLI:\n```bash\n# 1. Create VPC with 10.0.0.0/16\naws ec2 create-vpc --cidr-block 10.0.0.0/16 --output json\n\n# 2. Enable DNS hostnames\naws ec2 modify-vpc-attribute --vpc-id vpc-01234567 --enable-dns-hostnames\n```",
+    "real_world_use_case": "A modern 3-tier production web architecture deploys public subnets for Application Load Balancers, private subnets across multiple AZs for application containers/EC2s, and isolated database subnets with no route to the internet for RDS.",
+    "related_concepts": ["aws_subnets_public_private", "aws_internet_and_nat_gateways", "aws_security_groups_and_nacls"],
+    "interview_questions": [
+      {
+        "question": "Is VPC Peering transitive? Explain.",
+        "answer": "No, VPC Peering is strictly non-transitive. If VPC A is peered with VPC B, and VPC B is peered with VPC C, VPC A cannot communicate with VPC C through VPC B. To achieve transitive multi-VPC routing, use AWS Transit Gateway."
+      },
+      {
+        "question": "How many IP addresses does AWS reserve in every subnet?",
+        "answer": "AWS reserves 5 IP addresses in every subnet: .0 (Network address), .1 (VPC router), .2 (DNS server), .3 (Future use), and .255 (Broadcast address). For a /24 subnet (256 total IPs), exactly 251 are usable."
+      }
+    ],
+    "troubleshooting_guidance": "If an instance in a VPC cannot reach external endpoints: (1) Check if the instance has a public IP or Elastic IP (if in a public subnet). (2) Check if the subnet's Route Table contains `0.0.0.0/0 -> igw-xxxx` (for public) or `0.0.0.0/0 -> nat-xxxx` (for private). (3) Check outbound Security Group rules (`0.0.0.0/0` All Traffic). (4) Check Subnet NACL rules.",
+    "patterns": [
+      "what is aws vpc",
+      "explain vpc architecture in aws",
+      "how does amazon virtual private cloud work",
+      "what is vpc peering vs transit gateway",
+      "how many ips does aws reserve in a subnet",
+      "tell me about vpc components"
+    ],
+    "responses": [
+      "### AWS VPC (Virtual Private Cloud) Architecture\n\n**Definition**: A private, isolated virtual network within your AWS account that mirrors a traditional on-premises data center network with cloud elasticity.\n\n#### 1. Core Architectural Components\n• **CIDR Block**: IP range defining the VPC (standard: `10.0.0.0/16` = 65,536 IPs).\n• **Subnets**: IP partitions tied to a specific Availability Zone (AZ).\n• **Route Tables**: Traffic routing logic governing packets leaving each subnet.\n• **Internet Gateway (IGW)**: Scalable entrance/exit connecting public subnets to the global internet.\n• **NAT Gateway**: Outbound-only internet access for private subnets (software patching).\n• **VPC Peering & Transit Gateway**: Inter-VPC private interconnectivity.\n\n#### 2. Key Rule to Remember\nAWS **always reserves 5 IP addresses** in every subnet (.0, .1, .2, .3, and .255). A `/24` subnet yields 251 usable IPs."
+    ]
+  },
+  {
+    "tag": "aws_subnets_public_private",
+    "domain": "aws",
+    "topic_name": "Public vs Private Subnets in AWS VPC",
+    "difficulty_level": "intermediate",
+    "definition": "A public subnet has a direct route to an Internet Gateway (`0.0.0.0/0 -> igw-xxxx`), whereas a private subnet does not route directly to the Internet Gateway, keeping internal workloads hidden from direct internet exposure.",
+    "detailed_explanation": "Subnet Fundamentals in AWS:\n• A subnet is always bounded to exactly one Availability Zone (it cannot span multiple AZs).\n• Public Subnets: Associated with a Route Table containing a route to an Internet Gateway (`0.0.0.0/0 -> igw-xxxx`). Instances can acquire public IPv4 addresses and communicate directly with internet clients.\n• Private Subnets: Associated with a Route Table that routes external traffic through a NAT Gateway or NAT Instance (`0.0.0.0/0 -> nat-xxxx`). Instances have only private IP addresses; they can reach the internet for updates, but incoming internet connections are blocked.\n• Isolated Subnets: Have no default route (`0.0.0.0/0`) whatsoever. Used for internal databases (RDS, DynamoDB VPC endpoints).",
+    "how_it_works": "When an EC2 in a private subnet issues an `apt-get update` command, its packets are forwarded to the NAT Gateway in the public subnet. The NAT Gateway translates the private source IP to its own Elastic IP, sends the packet out through the Internet Gateway, and maps response packets back to the internal EC2 instance.",
+    "practical_example": "Associating a Route Table with a Subnet via CLI:\n```bash\n# Associate public route table with public subnet\naws ec2 associate-route-table \\\n    --subnet-id subnet-0123456789abcdef0 \\\n    --route-table-id rtb-0123456789abcdef0\n```",
+    "real_world_use_case": "A payment processing API places its public-facing Application Load Balancers in public subnets across 3 AZs, its payment validation services in private subnets, and its customer credit card database in isolated subnets with zero internet routing.",
+    "related_concepts": ["aws_vpc_architecture", "aws_route_tables", "aws_internet_and_nat_gateways"],
+    "interview_questions": [
+      {
+        "question": "What technically distinguishes a public subnet from a private subnet in AWS?",
+        "answer": "A public subnet's route table has a default route (0.0.0.0/0) pointing to an Internet Gateway (igw-xxxx). A private subnet's route table points to a NAT Gateway (nat-xxxx), a virtual private gateway, or has no external route."
+      }
+    ],
+    "troubleshooting_guidance": "If an instance in a public subnet cannot be pinged or reached via SSH: Verify that the instance has an assigned Public IPv4 address or Elastic IP (auto-assign public IP must be enabled on the subnet or attached manually).",
+    "patterns": [
+      "what is the difference between public and private subnet in aws",
+      "explain public vs private subnets in vpc",
+      "how does a private subnet access the internet in aws",
+      "what makes a subnet public in aws",
+      "can a subnet span multiple availability zones"
+    ],
+    "responses": [
+      "### Public vs Private Subnets in AWS VPC\n\n**Definition**: The primary technique for isolating public-facing ingress resources from protected backend application servers.\n\n#### 1. Public Subnet\n• **Route Table**: Contains `0.0.0.0/0 -> igw-xxxx` (Internet Gateway).\n• **Instances**: Have public and private IPs.\n• **Workloads**: Application Load Balancers, Bastion/Jump hosts.\n\n#### 2. Private Subnet\n• **Route Table**: Contains `0.0.0.0/0 -> nat-xxxx` (NAT Gateway) or no internet route.\n• **Instances**: Private IPs only; direct internet ingress is physically impossible.\n• **Workloads**: Application microservices, backend workers, databases (RDS).\n\n#### 3. Key Rule\nA subnet **always belongs to exactly one Availability Zone**."
+    ]
+  },
+  {
+    "tag": "aws_route_tables",
+    "domain": "aws",
+    "topic_name": "AWS Route Tables and Routes",
+    "difficulty_level": "intermediate",
+    "definition": "A route table contains a set of rules (called routes) that determine where network traffic from your subnet or gateway is directed.",
+    "detailed_explanation": "Route Table Mechanics:\n• Every VPC has a default Main Route Table created automatically with the VPC.\n• Each subnet in a VPC must be associated with exactly one route table. If not explicitly associated, it inherits the Main Route Table.\n• Best Practice: Do not use the Main Route Table for public traffic; create custom Custom Route Tables for each subnet tier.\n• The Local Route: Every route table has a non-deletable local route matching the VPC CIDR (e.g., `10.0.0.0/16 -> local`), ensuring all subnets within the same VPC can communicate with each other by default.\n• Route Priority: AWS always uses the **most specific route** (longest prefix match) to direct traffic.",
+    "how_it_works": "When a packet leaves a subnet with destination `54.239.28.85`:\n1. Route table checks `10.0.0.0/16 -> local` (No match).\n2. Route table checks `0.0.0.0/0 -> igw-0123` (Matches default route).\n3. Packet is forwarded to the Internet Gateway.",
+    "practical_example": "Adding an internet route to a custom route table via CLI:\n```bash\naws ec2 create-route \\\n    --route-table-id rtb-0123456789abcdef0 \\\n    --destination-cidr-block 0.0.0.0/0 \\\n    --gateway-id igw-0123456789abcdef0\n```",
+    "real_world_use_case": "A hybrid corporate enterprise adds a route `192.168.0.0/16 -> vgw-xxxx` to its private subnet route tables so database queries to on-premises servers automatically flow through the AWS Direct Connect Virtual Private Gateway.",
+    "related_concepts": ["aws_vpc_architecture", "aws_subnets_public_private", "aws_internet_and_nat_gateways"],
+    "interview_questions": [
+      {
+        "question": "How does AWS resolve route conflicts if multiple routes match an IP address?",
+        "answer": "AWS always routes traffic using the longest prefix match (most specific route). For example, a route for 10.0.1.0/24 takes precedence over 10.0.0.0/16."
+      }
+    ],
+    "troubleshooting_guidance": "Use VPC Reachability Analyzer in the AWS Console to trace the end-to-end network path between two ENIs and pinpoint missing routes or blocking security groups.",
+    "patterns": [
+      "what is a route table in aws vpc",
+      "how do aws route tables work",
+      "what is the main route table in aws",
+      "how does aws handle route priority",
+      "what is the local route in a route table"
+    ],
+    "responses": [
+      "### AWS Route Tables\n\n**Definition**: The virtual routing tables controlling where packets from subnets are forwarded.\n\n#### 1. Core Rules\n• **Local Route**: Every route table has `VPC-CIDR -> local` by default. This enables all subnets inside the VPC to talk to each other directly.\n• **Longest Prefix Match**: Traffic is routed based on the most specific CIDR prefix.\n• **Subnet Association**: Every subnet must be associated with exactly one route table."
+    ]
+  },
+  {
+    "tag": "aws_internet_and_nat_gateways",
+    "domain": "aws",
+    "topic_name": "Internet Gateway vs NAT Gateway in AWS",
+    "difficulty_level": "intermediate",
+    "definition": "An Internet Gateway (IGW) provides bidirectional public internet communication for public subnets, while a NAT Gateway provides outbound-only internet connectivity for private subnets.",
+    "detailed_explanation": "1. Internet Gateway (IGW):\n• VPC-level component: Highly available, redundant, horizontally scaled across all AZs by AWS.\n• No bandwidth constraints or maintenance required.\n• Performs 1:1 Network Address Translation between instance private and public IP addresses.\n\n2. NAT Gateway:\n• Subnet-level component: Must be deployed inside a **public subnet** and assigned an **Elastic IP (EIP)**.\n• Supports IPv4 traffic from private subnets out to the internet, but prevents internet hosts from initiating connections.\n• Bandwidth: Starts at 5 Gbps and scales automatically up to 100 Gbps.\n• High Availability: Bounded to a single AZ. Best practice: Deploy **one NAT Gateway per AZ** for multi-AZ fault tolerance.",
+    "how_it_works": "An EC2 in a private subnet sends an outbound HTTP request to download an OS package. The private subnet route table directs `0.0.0.0/0` to `nat-xxxx`. The NAT Gateway translates the private source IP to its Elastic IP and forwards the packet to the Internet Gateway `igw-xxxx`.",
+    "practical_example": "Creating a NAT Gateway and attaching an Elastic IP via CLI:\n```bash\n# 1. Allocate an Elastic IP\nEIP_ALLOC=$(aws ec2 allocate-address --domain vpc --query 'AllocationId' --output text)\n\n# 2. Create NAT Gateway in a Public Subnet\naws ec2 create-nat-gateway \\\n    --subnet-id subnet-public-1a \\\n    --allocation-id $EIP_ALLOC\n```",
+    "real_world_use_case": "Thousands of container tasks in private subnets download security patches and push log streams to external APIs through NAT Gateways without being exposed to incoming internet port scans.",
+    "related_concepts": ["aws_vpc_architecture", "aws_subnets_public_private", "aws_elastic_ip"],
+    "interview_questions": [
+      {
+        "question": "Why should you deploy multiple NAT Gateways in a multi-AZ production architecture?",
+        "answer": "A NAT Gateway is an AZ-specific resource. If AZ 'a' experiences a facility failure, private subnets in AZ 'b' routing through AZ 'a's NAT Gateway lose internet egress. Placing one NAT Gateway in each AZ ensures independent, fault-tolerant egress paths."
+      }
+    ],
+    "troubleshooting_guidance": "If instances in a private subnet cannot download software packages: (1) Verify the NAT Gateway state is 'available'. (2) Confirm the NAT Gateway resides in a **public subnet** that has a route to an IGW. (3) Confirm the private subnet's route table points `0.0.0.0/0` to the NAT Gateway ID.",
+    "patterns": [
+      "what is the difference between internet gateway and nat gateway",
+      "how does a nat gateway work in aws",
+      "why put a nat gateway in a public subnet",
+      "is an internet gateway highly available in aws",
+      "how to configure nat gateway in aws vpc"
+    ],
+    "responses": [
+      "### Internet Gateway (IGW) vs NAT Gateway\n\n**Definition**: The two gateway mechanisms enabling internet connectivity in an AWS VPC.\n\n#### 1. Internet Gateway (IGW)\n• **Nature**: Region-wide, horizontally scalable virtual router; no bandwidth throttling.\n• **Direction**: **Bidirectional** (Inbound & Outbound).\n• **Placement**: Attached directly to the VPC.\n\n#### 2. NAT Gateway\n• **Nature**: AZ-specific managed service; requires an **Elastic IP**.\n• **Direction**: **Outbound-only** (instances in private subnets can initiate outbound connections, but external internet clients cannot reach them).\n• **Placement**: Must be placed in a **Public Subnet**."
+    ]
+  },
+  {
+    "tag": "aws_security_groups_and_nacls",
+    "domain": "aws",
+    "topic_name": "Security Groups vs Network Access Control Lists (NACLs)",
+    "difficulty_level": "intermediate",
+    "definition": "Security Groups act as a stateful virtual firewall at the instance/ENI level, while Network ACLs (NACLs) act as a stateless firewall at the subnet boundary level.",
+    "detailed_explanation": "Detailed Comparison:\n\n1. Security Groups (Instance Level):\n• Scope: Virtual Network Interface (ENI) level.\n• Stateful: If you permit inbound traffic on port 443, the outbound response traffic is automatically allowed regardless of outbound rules.\n• Rules: Supports **Allow** rules only (no explicit Deny rules). All traffic not explicitly allowed is denied by default.\n• Rule Evaluation: All rules are evaluated simultaneously before granting access.\n\n2. Network ACLs (Subnet Level):\n• Scope: Subnet boundary level; traffic crossing the subnet boundary is evaluated.\n• Stateless: Inbound and outbound traffic must be explicitly allowed. Return traffic must be permitted by ephemeral port rules (ports 1024-65535).\n• Rules: Supports both **Allow** and **Deny** rules.\n• Rule Evaluation: Evaluated in numerical order (lowest rule number evaluated first, e.g., Rule 100 beats Rule 200).",
+    "how_it_works": "When an HTTP packet arrives from the internet: (1) Subnet NACL evaluates inbound rules in numerical order. (2) If permitted, packet reaches the EC2 instance's ENI, where Security Group rules evaluate. (3) Because the Security Group is stateful, the return HTTP response packet leaves the EC2 automatically.",
+    "practical_example": "Blocking a malicious IP address using a Subnet NACL (since Security Groups cannot have Deny rules):\n```bash\naws ec2 create-network-acl-entry \\\n    --network-acl-id acl-0123456789abcdef0 \\\n    --rule-number 50 \\\n    --protocol -1 \\\n    --rule-action deny \\\n    --cidr-block 203.0.113.45/32 \\\n    --ingress\n```",
+    "real_world_use_case": "Security Groups restrict web server inbound traffic to ports 80/443 from the ALB only. When an attacker launches a distributed denial of service attack from a specific IP subnet, security engineers add an immediate Deny rule at rule #10 on the Subnet NACL to drop the traffic at the perimeter.",
+    "related_concepts": ["aws_vpc_architecture", "aws_subnets_public_private", "aws_security_and_troubleshooting"],
+    "interview_questions": [
+      {
+        "question": "Why is a Security Group stateful while a NACL is stateless?",
+        "answer": "Security Groups track connection states in an internal table; when an inbound connection is approved, return traffic is automatically permitted. NACLs inspect every packet independently without connection state tracking, requiring explicit rules for both inbound and outbound directions (including ephemeral ports)."
+      },
+      {
+        "question": "How do you block a specific IP address in AWS?",
+        "answer": "You must use a Network ACL (NACL) with an explicit Deny rule, because Security Groups only support Allow rules."
+      }
+    ],
+    "troubleshooting_guidance": "If web clients receive timeouts on a public EC2 instance: (1) Check if Security Group allows inbound port 80/443. (2) Check if Subnet NACL allows inbound 80/443 AND outbound ephemeral ports (1024-65535). Missing ephemeral outbound rules in custom NACLs is the #1 cause of broken web connectivity.",
+    "patterns": [
+      "difference between security group and nacl in aws",
+      "what is a security group in aws",
+      "what is a network acl in vpc",
+      "why is security group stateful and nacl stateless",
+      "how to block an ip address in aws vpc"
+    ],
+    "responses": [
+      "### Security Groups vs Network ACLs (NACLs)\n\n**Definition**: The two security layers controlling ingress and egress network traffic in an AWS VPC.\n\n#### 1. Comparison Matrix\n• **Level**: Security Groups operate at the **Instance/ENI level**; NACLs operate at the **Subnet boundary**.\n• **Statefulness**: Security Groups are **Stateful** (return traffic is automatically allowed); NACLs are **Stateless** (both inbound and outbound must be explicitly allowed).\n• **Rule Types**: Security Groups only have **Allow** rules; NACLs have **Allow and Deny** rules.\n• **Evaluation**: Security Groups evaluate all rules together; NACLs evaluate rules in **numerical order** (lowest number first).\n\n#### 2. Golden Interview Tip\nTo **block a specific abusive IP address**, you must use a **NACL** with an explicit Deny rule."
+    ]
+  },
+  {
+    "tag": "aws_elastic_ip",
+    "domain": "aws",
+    "topic_name": "AWS Elastic IP (EIP)",
+    "difficulty_level": "intermediate",
+    "definition": "An Elastic IP address is a static, public IPv4 address designed for dynamic cloud computing that can be rapidly remapped between instances to mask instance or AZ failures.",
+    "detailed_explanation": "Elastic IP Characteristics:\n• Allocated at the AWS region level.\n• Remains attached to your AWS account until you explicitly release it.\n• Can be detached from one EC2 instance and reattached to another instance in the same region in seconds.\n• Pricing Rule: An Elastic IP is free while attached to a running instance; AWS charges an hourly fee if the IP is unattached or associated with a stopped instance to prevent IP hoarding.\n• As of 2024, AWS charges a nominal fee ($0.005/hr) for all public IPv4 addresses due to global IPv4 exhaustion.",
+    "how_it_works": "An Elastic IP is associated with your instance's Elastic Network Interface (ENI). The AWS Internet Gateway maps the public Elastic IP to the instance's private IPv4 address via 1:1 NAT.",
+    "practical_example": "Allocating and associating an Elastic IP via CLI:\n```bash\n# Allocate Elastic IP\nALLOC_ID=$(aws ec2 allocate-address --domain vpc --query 'AllocationId' --output text)\n\n# Associate with target instance\naws ec2 associate-address --instance-id i-0123456789abcdef0 --allocation-id $ALLOC_ID\n```",
+    "real_world_use_case": "A payment gateway whitelists an enterprise's static IP. The enterprise attaches an Elastic IP to its primary payment proxy. If that server fails, an automated script rebinds the Elastic IP to a standby server in another AZ in 10 seconds without requiring external partner DNS or firewall updates.",
+    "related_concepts": ["aws_vpc_architecture", "aws_ec2_instances", "aws_internet_and_nat_gateways"],
+    "interview_questions": [
+      {
+        "question": "What is the primary architectural benefit of an Elastic IP over a standard public IP?",
+        "answer": "A standard public IP is released whenever an EC2 instance is stopped or restarted. An Elastic IP is permanent and can be instantly remapped to another instance during failovers."
+      }
+    ],
+    "troubleshooting_guidance": "If unexpected monthly charges occur, search AWS Cost Explorer for unattached Elastic IP addresses and release them using `aws ec2 release-address`.",
+    "patterns": [
+      "what is an elastic ip in aws",
+      "difference between public ip and elastic ip",
+      "how does elastic ip remapping work",
+      "is elastic ip free in aws",
+      "how to attach an elastic ip to ec2"
+    ],
+    "responses": [
+      "### AWS Elastic IP (EIP)\n\n**Definition**: A static public IPv4 address reserved in your AWS account that can be rapidly reassigned to different instances to mask hardware failures.\n\n#### 1. Key Properties\n• **Permanent**: Unlike standard public IPs, an Elastic IP does not change when an instance is stopped or rebooted.\n• **Fast Failover**: Can be detached from a failed instance and reattached to a standby server in seconds.\n• **Billing Rule**: Inactive or unattached Elastic IPs incur an hourly charge to prevent IPv4 hoarding."
+    ]
+  },
+  {
+    "tag": "aws_load_balancers",
+    "domain": "aws",
+    "topic_name": "AWS Elastic Load Balancing (ALB, NLB, GLB)",
+    "difficulty_level": "intermediate",
+    "definition": "Elastic Load Balancing (ELB) automatically distributes incoming application traffic across multiple targets (EC2 instances, containers, IP addresses, Lambda functions) in multiple Availability Zones.",
+    "detailed_explanation": "ELB Types:\n1. Application Load Balancer (ALB - Layer 7):\n• Inspects application-layer data (HTTP/HTTPS headers, hostnames, query strings).\n• Features: Path-based routing (`/api` vs `/static`), host-based routing, redirect rules (HTTP to HTTPS), SSL termination, WebSockets, and AWS WAF integration.\n\n2. Network Load Balancer (NLB - Layer 4):\n• Operates at the transport layer (TCP, UDP, TLS).\n• Capable of handling millions of requests per second with ultra-low latency (sub-millisecond).\n• Features: Assigns a static Elastic IP per Availability Zone; ideal for gaming, VoIP, and financial trading.\n\n3. Gateway Load Balancer (GLB - Layer 3/4):\n• Deploys, scales, and manages fleets of third-party virtual appliances (firewalls, IDS/IPS).\n\nKey Concepts:\n• Target Groups: Route traffic to registered targets based on health checks.\n• Health Checks: Periodically pings endpoints (e.g., `GET /health`); stops routing to failing targets.",
+    "how_it_works": "DNS routes client requests to the ALB's regional DNS name. The ALB terminates the TLS handshake, evaluates path/host rules, checks Target Group health, and forwards the HTTP request to a healthy backend instance.",
+    "practical_example": "Configuring an ALB Listener Rule routing `/api/*` to an API Target Group via CLI:\n```bash\naws elbv2 create-rule \\\n    --listener-arn arn:aws:elasticloadbalancing:us-east-1:123456789012:listener/app/my-alb/123456 \\\n    --priority 10 \\\n    --conditions Field=path-pattern,Values='/api/*' \\\n    --actions Type=forward,TargetGroupArn=arn:aws:elasticloadbalancing:us-east-1:123456789012:targetgroup/api-tg/123456\n```",
+    "real_world_use_case": "A microservices architecture uses a single Application Load Balancer to route `example.com/users` to a User Service cluster and `example.com/orders` to an Order Processing cluster.",
+    "related_concepts": ["aws_ec2_instances", "aws_auto_scaling", "aws_route53"],
+    "interview_questions": [
+      {
+        "question": "When would you choose an NLB over an ALB?",
+        "answer": "Choose an NLB when you require extreme throughput (millions of requests/sec), ultra-low latency, support for non-HTTP protocols (TCP/UDP), or dedicated static IP addresses for client firewall allowlists."
+      }
+    ],
+    "troubleshooting_guidance": "If an ALB returns `HTTP 502 Bad Gateway`: (1) The backend EC2 instance closed the connection prematurely. (2) The backend server crashed or its keep-alive timeout is shorter than the ALB's idle timeout. (3) Security Group blocked traffic from ALB to the EC2 instances.",
+    "patterns": [
+      "what is elastic load balancing in aws",
+      "difference between alb and nlb in aws",
+      "how does application load balancer work",
+      "what are target groups and health checks in alb",
+      "how to troubleshoot 502 bad gateway on alb"
+    ],
+    "responses": [
+      "### AWS Elastic Load Balancing (ALB vs NLB)\n\n**Definition**: Automatically distributes incoming traffic across healthy backend instances across multiple Availability Zones.\n\n#### 1. Core Load Balancer Types\n• **Application Load Balancer (ALB - Layer 7)**: Inspects HTTP/HTTPS. Supports path-based routing (`/api`), host-based routing, WebSockets, and redirects.\n• **Network Load Balancer (NLB - Layer 4)**: Blazing fast TCP/UDP/TLS routing for millions of requests/sec with sub-millisecond latency. Supports static IPs.\n• **Gateway Load Balancer (GLB)**: Routes traffic through third-party firewall appliances.\n\n#### 2. Key Rule\nAlways monitor **Target Group Health Checks** to ensure unhealthy nodes are automatically pulled out of rotation."
+    ]
+  },
+  {
+    "tag": "aws_route53",
+    "domain": "aws",
+    "topic_name": "Amazon Route 53 (DNS & Routing Policies)",
+    "difficulty_level": "intermediate",
+    "definition": "Amazon Route 53 is a highly available and scalable cloud Domain Name System (DNS) web service that translates human-friendly domain names into numeric IP addresses.",
+    "detailed_explanation": "Route 53 Routing Policies:\n1. Simple Routing: Direct 1-to-1 mapping from domain to a single resource or random rotation of IP addresses.\n2. Weighted Routing: Distributes traffic across resources in percentage proportions (e.g., 80% to v1, 20% to v2 for canary testing).\n3. Latency-Based Routing: Directs users to the AWS Region that provides the lowest network latency.\n4. Failover Routing: Active-Passive disaster recovery; routes to Primary when healthy and fails over to Secondary when health checks fail.\n5. Geolocation Routing: Routes traffic based on the geographic location of the DNS query origin (e.g., European users to EU servers).\n6. Geoproximity Routing: Routes traffic based on geographic distance with 'bias' sliders (requires Route 53 Traffic Flow).\n7. Multivalue Answer Routing: Returns up to 8 healthy records randomly with DNS health check validation.\n\nAlias Records vs CNAME:\n• Route 53 Alias records can map the zone apex (root domain `example.com`) directly to AWS resources (ALB, CloudFront, S3 buckets) with zero DNS query cost.\n• Standard CNAMEs cannot map root domains (RFC standard limitation).",
+    "how_it_works": "Route 53 authoritative nameservers are distributed across 400+ Edge Locations worldwide. When a client queries `api.example.com`, Route 53 checks target health and returns the IP address optimized according to the configured routing policy in milliseconds.",
+    "practical_example": "Creating an Alias Record for an Application Load Balancer via CLI:\n```json\n{\n  \"Changes\": [\n    {\n      \"Action\": \"UPSERT\",\n      \"ResourceRecordSet\": {\n        \"Name\": \"api.example.com\",\n        \"Type\": \"A\",\n        \"AliasTarget\": {\n          \"HostedZoneId\": \"Z35SXDOTRQ7X7K\",\n          \"DNSName\": \"my-alb-123456.us-east-1.elb.amazonaws.com\",\n          \"EvaluateTargetHealth\": true\n        }\n      }\n    }\n  ]\n}\n```",
+    "real_world_use_case": "A global banking app uses Geolocation Routing to send US users to `us-east-1` and German users to `eu-central-1` to comply with European privacy laws, backed by Failover Routing to a static maintenance page in S3 if the backend cluster is down.",
+    "related_concepts": ["aws_load_balancers", "aws_global_infrastructure", "networking_dns"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between a Route 53 Alias record and a CNAME record?",
+        "answer": "A CNAME maps a hostname to another hostname and cannot be used for the Zone Apex (root domain example.com). An Alias record is an AWS-proprietary extension that can point the root domain directly to AWS resources (ALB, CloudFront, S3) and is evaluated for free."
+      }
+    ],
+    "troubleshooting_guidance": "If a Route 53 health check incorrectly marks an endpoint unhealthy: (1) Verify the endpoint returns an HTTP 2xx or 3xx status within 4 seconds. (2) Confirm security groups on the target server permit inbound traffic from Route 53 health check IP ranges.",
+    "patterns": [
+      "what is amazon route 53",
+      "explain route 53 routing policies",
+      "difference between alias record and cname in route 53",
+      "how does failover routing work in route 53",
+      "what is latency based routing in aws"
+    ],
+    "responses": [
+      "### Amazon Route 53 (DNS & Routing Policies)\n\n**Definition**: Highly scalable, 100% SLA cloud DNS service connecting user queries to AWS and external infrastructure.\n\n#### 1. Routing Policies\n• **Simple**: 1 domain to 1 resource.\n• **Weighted**: Percentage-based distribution (great for canary testing).\n• **Latency-Based**: Routes users to the AWS region offering lowest latency.\n• **Failover**: Active-Passive automated Disaster Recovery.\n• **Geolocation**: Routes based on the continent/country of the user.\n\n#### 2. Alias vs CNAME\n• **Alias Records** can map the **Zone Apex (root domain `example.com`)** directly to AWS resources (ALBs, CloudFront, S3) for free."
+    ]
+  }
+]

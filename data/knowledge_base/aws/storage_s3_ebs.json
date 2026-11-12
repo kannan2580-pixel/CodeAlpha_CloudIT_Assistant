@@ -1,0 +1,36 @@
+[
+  {
+    "tag": "aws_s3",
+    "domain": "aws",
+    "topic_name": "Amazon S3 and Storage Classes",
+    "difficulty_level": "intermediate",
+    "definition": "Amazon Simple Storage Service (Amazon S3) is an industry-leading, highly scalable, durable object storage service designed to store and retrieve any amount of data from anywhere on the web.",
+    "detailed_explanation": "S3 stores data as 'objects' inside 'buckets'. An object consists of file data, a key (name), metadata, and a version ID. S3 provides 99.999999999% (11 9s) of data durability across multiple physical facilities.\n\nS3 Storage Classes:\n1. S3 Standard: High throughput and low latency for frequently accessed data (websites, mobile apps, big data).\n2. S3 Intelligent-Tiering: Automatically moves objects between 3 access tiers (Frequent, Infrequent, Archive Instant) based on changing access patterns with zero retrieval fees or performance impact.\n3. S3 Standard-IA (Infrequently Accessed): Lower storage cost, but charges a retrieval fee per GB. For data accessed less than once a month.\n4. S3 One Zone-IA: Stored in a single AZ (lower cost by 20%, but loses data if the AZ is destroyed). For recreatable secondary backups.\n5. S3 Glacier Instant Retrieval: Archive storage with millisecond access for medical images or news archives.\n6. S3 Glacier Flexible Retrieval (formerly Glacier): Archive storage with retrieval times from 1-5 minutes (Expedited) to 3-5 hours (Standard) or 5-12 hours (Bulk).\n7. S3 Glacier Deep Archive: Lowest-cost storage in AWS (approx. $0.00099 per GB/month). 12-48 hour retrieval. For compliance data retained for 7-10+ years.\n\nKey S3 Features:\n• S3 Versioning: Protects against accidental deletes or overwrites.\n• S3 Lifecycle Rules: Automatically transitions objects to cheaper tiers or deletes expired objects.\n• S3 Bucket Policies: JSON-based resource policies controlling bucket-wide access.\n• S3 Block Public Access: Central security control preventing accidental public leaks.",
+    "how_it_works": "When a client issues an HTTP PUT request to upload a file to an S3 bucket, AWS calculates an MD5 checksum, distributes chunks of the object across at least 3 geographically separated data centers within the region, and confirms receipt with an HTTP 200 OK response.",
+    "practical_example": "Enforcing HTTPS-only access via an S3 Bucket Policy (JSON):\n```json\n{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Sid\": \"EnforceTLSRequestsOnly\",\n      \"Effect\": \"Deny\",\n      \"Principal\": \"*\",\n      \"Action\": \"s3:*\",\n      \"Resource\": [\n        \"arn:aws:s3:::my-secure-company-bucket\",\n        \"arn:aws:s3:::my-secure-company-bucket/*\"\n      ],\n      \"Condition\": {\n        \"Bool\": {\n          \"aws:SecureTransport\": \"false\"\n        }\n      }\n    }\n  ]\n}\n```",
+    "real_world_use_case": "A global media company stores 10 Petabytes of raw video footage in S3 Standard during active editing. After 30 days, an S3 Lifecycle Rule moves the media to S3 Glacier Flexible Retrieval, and after 365 days transitions to S3 Glacier Deep Archive, reducing monthly storage bills from $230,000 to under $10,000.",
+    "related_concepts": ["aws_ami_and_ebs", "aws_iam_overview", "aws_security_and_troubleshooting"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between S3 Object Storage and EBS Block Storage?",
+        "answer": "S3 is distributed object storage accessed via HTTP/HTTPS REST APIs, designed for unbounded static files, media, and backups with 11 9s durability. EBS is network-attached block storage attached directly to a single EC2 instance as a filesystem (formatted with ext4/XFS) designed for OS boot disks and low-latency database tables."
+      },
+      {
+        "question": "What happens when you delete an object in a bucket with S3 Versioning enabled?",
+        "answer": "S3 does not permanently delete the file; instead, it places a 'Delete Marker' with a new version ID. The object can be restored at any time simply by deleting the Delete Marker."
+      }
+    ],
+    "troubleshooting_guidance": "If a user or application receives an `HTTP 403 Access Denied` on S3: (1) Check S3 Block Public Access settings on the bucket and account. (2) Check the S3 Bucket Policy for an explicit `Deny` statement (explicit Deny always overrides Allow). (3) Check IAM policy permissions for `s3:GetObject` and `s3:ListBucket`. (4) If KMS encryption is used, verify the caller has `kms:Decrypt` permission on the KMS Key.",
+    "patterns": [
+      "what is aws s3",
+      "explain s3 storage classes",
+      "difference between s3 standard glacier and deep archive",
+      "how do s3 lifecycle policies work",
+      "what is s3 intelligent tiering",
+      "how to write an s3 bucket policy"
+    ],
+    "responses": [
+      "### Amazon S3 (Simple Storage Service) & Storage Classes\n\n**Definition**: Scalable, high-durability (99.999999999% / 11 9s) object storage service for storing and retrieving unlimited files, images, backups, and analytical data over HTTP/HTTPS.\n\n#### 1. S3 Storage Class Comparison\n• **S3 Standard**: Default choice for active, frequently accessed data (low latency, high throughput).\n• **S3 Intelligent-Tiering**: Automatically shifts objects between access tiers based on usage with **no retrieval fees**. Best when access patterns are unpredictable.\n• **S3 Standard-IA (Infrequently Accessed)**: Lower storage cost for data accessed less than once a month; has a per-GB retrieval fee.\n• **S3 One Zone-IA**: Cheaper by 20%, but stored in a single AZ (no protection against physical AZ destruction).\n• **S3 Glacier Instant Retrieval**: Archive with millisecond access for medical scans or photo archives.\n• **S3 Glacier Flexible Retrieval**: Archive storage with retrieval options from minutes to 5 hours.\n• **S3 Glacier Deep Archive**: Lowest-cost storage in AWS (~$1 per TB/month) with 12–48 hour retrieval.\n\n#### 2. Key Capabilities\n• **Lifecycle Rules**: Automatically transition data to cheaper tiers (e.g., Standard $\\rightarrow$ IA at 30 days $\\rightarrow$ Glacier at 90 days $\\rightarrow$ Delete at 365 days).\n• **Versioning**: Protects against accidental deletes and ransomware.\n• **Bucket Policies**: JSON documents enforcing encryption and IP allowlists."
+    ]
+  }
+]

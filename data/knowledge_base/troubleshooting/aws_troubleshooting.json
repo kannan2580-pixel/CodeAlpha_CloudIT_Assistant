@@ -1,0 +1,119 @@
+[
+  {
+    "tag": "troubleshoot_ec2_ssh_connection_failure",
+    "domain": "troubleshooting",
+    "topic_name": "Troubleshooting EC2 SSH Connection Failure",
+    "difficulty_level": "intermediate",
+    "definition": "A systematic triage procedure to diagnose and resolve SSH connection failures to Amazon EC2 instances, categorized into Connection Refused, Connection Timed Out, and Host Key Verification errors.",
+    "detailed_explanation": "1. Symptoms & Root Causes:\n• 'Connection Timed Out': Network path is blocked. Common causes: Security Group does not allow inbound port 22 from your IP; Subnet route table does not route to an Internet Gateway (`0.0.0.0/0 -> igw-xxxx`); instance is in a private subnet without public IP; corporate firewall blocks port 22.\n• 'Connection Refused': Network path is open, but no SSH daemon is listening on port 22. Common causes: `sshd` service crashed or stopped on the instance; `sshd_config` was edited with a syntax error; SSH port was moved to a non-standard port.\n• 'Host Key Verification Failed': The remote instance was re-created or re-keyed, and its host key signature no longer matches the entry cached in your local `~/.ssh/known_hosts` file.\n\n2. EC2 Serial Console & Instance Screenshots:\n• If instance is unreachable over the network, use AWS Console -> Actions -> Monitor and Troubleshoot -> **EC2 Serial Console** or **Get Instance Screenshot** to check for kernel panic or boot drive fsck hangs.",
+    "how_it_works": "1. Run `nc -zv <public-ip> 22` or `ssh -vvv -i key.pem user@<public-ip>`. 2. If it times out, inspect the AWS Security Group and VPC Route Table. 3. If it refuses, inspect the instance console screenshot to check if `sshd` booted. 4. If key verification fails, remove the stale host key using `ssh-keygen -R <public-ip>`.",
+    "practical_example": "Diagnostic CLI commands to fix EC2 SSH connectivity:\n```bash\n# 1. Test port 22 reachability with verbose netcat\nnc -zv -w 5 54.239.28.85 22\n\n# 2. Verbose SSH debug logging\nssh -vvv -i ~/.ssh/my-key.pem ubuntu@54.239.28.85\n\n# 3. Remove conflicting host key\nssh-keygen -R 54.239.28.85\n\n# 4. Connect via AWS EC2 Instance Connect or Systems Manager (SSM)\naws ssm start-session --target i-0123456789abcdef0\n```",
+    "real_world_use_case": "An engineer cannot SSH into an EC2 production instance. Netcat reports 'Connection timed out'. The engineer checks their public IP using `curl ifconfig.me`, realizes their home ISP IP address changed, and updates the Security Group inbound SSH rule with the new IP `/32`, immediately regaining access.",
+    "related_concepts": ["aws_security_groups_and_nacls", "linux_ssh_and_remote_access", "troubleshoot_ssh_permission_denied_publickey"],
+    "interview_questions": [
+      {
+        "question": "What is the primary difference in root cause between 'Connection Timed Out' and 'Connection Refused' during an SSH attempt?",
+        "answer": "'Connection Timed Out' indicates that packets are dropped before reaching the application (e.g., Security Group, NACL, or firewall blocking port 22). 'Connection Refused' indicates packets successfully reached the host, but the operating system actively rejected the connection because no sshd process is listening on port 22."
+      }
+    ],
+    "troubleshooting_guidance": "If standard SSH remains blocked by a corporate firewall: Use **AWS Systems Manager (SSM) Session Manager**. SSM uses an outbound HTTPS agent connection on port 443, allowing secure browser and CLI shell access without opening inbound port 22 or requiring a public IP address.",
+    "patterns": [
+      "how to troubleshoot ec2 ssh connection failure",
+      "why am i getting ssh connection timed out on aws ec2",
+      "difference between ssh connection refused and connection timed out",
+      "how to fix host key verification failed in ssh",
+      "how to connect to ec2 without port 22 using ssm session manager"
+    ],
+    "responses": [
+      "### Troubleshooting EC2 SSH Connection Failure\n\n**Definition**: The standard diagnostic checklist to resolve SSH reachability and authentication blocks on Amazon EC2.\n\n#### 1. Symptom Diagnosis\n• **`Connection Timed Out`**:\n  - Cause: Packets are dropped. Check **Security Group** inbound rule (port 22 from your current IP `/32`).\n  - Check **VPC Route Table**: Public subnets must have `0.0.0.0/0 -> igw-xxxx`.\n  - Confirm the instance has a **Public IPv4 address**.\n• **`Connection Refused`**:\n  - Cause: Packets reached the server, but `sshd` is **stopped or crashed**.\n  - Remedy: Check **EC2 System Log** or connect via **AWS Systems Manager (SSM)**.\n• **`Host Key Verification Failed`**:\n  - Run `ssh-keygen -R <ec2-ip>` to clear stale host keys from `~/.ssh/known_hosts`.\n\n#### 2. Pro Solution: AWS SSM\nUse **AWS Systems Manager Session Manager** (`aws ssm start-session --target <id>`) to bypass SSH port 22 completely!"
+    ]
+  },
+  {
+    "tag": "troubleshoot_vpc_connectivity_problems",
+    "domain": "troubleshooting",
+    "topic_name": "Troubleshooting AWS VPC Connectivity Problems",
+    "difficulty_level": "intermediate",
+    "definition": "Diagnosing and remediating routing misconfigurations, missing gateway associations, subnet isolation errors, and peering issues across an Amazon VPC.",
+    "detailed_explanation": "Common VPC Connectivity Failure Modes:\n1. Missing Internet Gateway Route in Public Subnet:\n• An instance has an Elastic IP, but cannot ping or reach the internet because its Route Table lacks `0.0.0.0/0 -> igw-xxxx`.\n\n2. Private Subnet Outbound Failure:\n• Instances in a private subnet cannot download security patches because their route table lacks a route to a NAT Gateway (`0.0.0.0/0 -> nat-xxxx`), or the NAT Gateway was placed in a private subnet instead of a public subnet.\n\n3. Overlapping CIDRs in VPC Peering:\n• VPC Peering fails or cannot be established if both VPCs share identical or overlapping CIDR blocks (e.g., both are `10.0.0.0/16`).\n\n4. Missing Return Routes:\n• VPC A has a route to VPC B, but VPC B's route table does not have a route back to VPC A.\n\n5. Network ACL Ephemeral Port Blocks:\n• Subnet NACL allows inbound port 80/443, but outbound ephemeral ports (1024-65535) are blocked, dropping return packets.",
+    "how_it_works": "Use **VPC Reachability Analyzer** in the AWS Console. It uses formal mathematical network modeling to analyze the complete network path between source ENI and destination gateway, detecting missing routes or blocking security groups in seconds without sending live packets.",
+    "practical_example": "Diagnosing VPC routing and subnet associations via CLI:\n```bash\n# Check route table rules for a specific subnet\naws ec2 describe-route-tables \\\n    --filters \"Name=association.subnet-id,Values=subnet-0123456789abcdef0\" \\\n    --output table\n\n# Test connectivity using VPC Reachability Analyzer\naws ec2-network-insights start-network-insights-analysis \\\n    --network-insights-path-id nip-0123456789abcdef0\n```",
+    "real_world_use_case": "A database migration between two AWS VPCs fails with connection timeouts. The engineer discovers that while VPC Peering was active, neither VPC's route table had been updated with the peer CIDR block. Adding `10.1.0.0/16 -> pcx-xxxx` to both route tables resolves the issue.",
+    "related_concepts": ["aws_vpc_architecture", "aws_route_tables", "aws_internet_and_nat_gateways"],
+    "interview_questions": [
+      {
+        "question": "What is the most common reason an EC2 instance in a private subnet cannot reach the internet via a NAT Gateway?",
+        "answer": "The NAT Gateway was deployed into a private subnet instead of a public subnet, or the public subnet containing the NAT Gateway does not have a route pointing to an Internet Gateway (igw-xxxx)."
+      }
+    ],
+    "troubleshooting_guidance": "Follow the VPC Egress Checklist: (1) Does the instance have an IP? (2) Does the subnet route table point to an IGW or NAT Gateway? (3) If NAT Gateway, is it in a public subnet? (4) Does the Security Group allow outbound traffic? (5) Does the NACL allow outbound ephemeral ports?",
+    "patterns": [
+      "how to troubleshoot vpc connectivity problems in aws",
+      "why can my private subnet not reach the internet",
+      "how to debug vpc peering connection timeout",
+      "how to use aws vpc reachability analyzer",
+      "why is ec2 with public ip unable to connect to internet"
+    ],
+    "responses": [
+      "### Troubleshooting AWS VPC Connectivity Problems\n\n**Definition**: The step-by-step methodology to isolate and resolve cloud routing and gateway failures.\n\n#### 1. Top Failure Modes\n• **Public Subnet Has No Internet**:\n  - Check Route Table: Must have `0.0.0.0/0 -> igw-xxxx`.\n  - Ensure instance has an **Elastic IP** or Auto-assign Public IP.\n• **Private Subnet Cannot Update Packages**:\n  - Route table must have `0.0.0.0/0 -> nat-xxxx`.\n  - **Critical**: Ensure the **NAT Gateway is located in a Public Subnet** (with route to IGW)!\n• **VPC Peering Timeout**:\n  - Both VPCs must have explicit routes to the other's CIDR via `pcx-xxxx`.\n  - Check for **overlapping CIDR blocks** (peering is impossible if CIDRs overlap).\n\n#### 2. Best Tool\nUse **AWS VPC Reachability Analyzer** to automatically trace and pinpoint path blocks!"
+    ]
+  },
+  {
+    "tag": "troubleshoot_security_group_configuration_errors",
+    "domain": "troubleshooting",
+    "topic_name": "Troubleshooting Security Group Configuration Errors",
+    "difficulty_level": "intermediate",
+    "definition": "Diagnosing and remediating misconfigured AWS Security Group rules, port restrictions, CIDR mismatches, and stateful vs stateless firewall assumptions.",
+    "detailed_explanation": "Common Security Group Pitfalls:\n1. Forgetting Source IP Specificity:\n• Adding rule `Port 22` allowed from `192.168.1.50` instead of `192.168.1.50/32` (omitting CIDR prefix).\n\n2. Accidental Rule Deletion or Detachment:\n• Multiple Security Groups attached to an ENI; deleting or detaching one removes necessary inbound ports.\n\n3. Forgetting Security Group Referencing:\n• Instead of hardcoding private IP addresses of application servers in the database Security Group, reference the Application Security Group ID directly (e.g., `sg-app`). This ensures newly auto-scaled app instances automatically acquire database access.\n\n4. Modifying Outbound Rules Unnecessarily:\n• Security Groups are **stateful**! If an inbound request is permitted on port 443, return traffic is automatically approved; editing outbound rules for return traffic is completely unnecessary.",
+    "how_it_works": "Security Group rules are compiled into the AWS Nitro hypervisor's virtual network interface filtering tables. Rules take effect instantaneously without requiring instance reboot or service restarts.",
+    "practical_example": "Fixing Security Group rules via AWS CLI:\n```bash\n# 1. Authorize inbound HTTP (80) from Application Load Balancer Security Group\naws ec2 authorize-security-group-ingress \\\n    --group-id sg-0123456789abcdef0 \\\n    --protocol tcp \\\n    --port 80 \\\n    --source-group sg-0987654321fedcba0\n\n# 2. Authorize SSH from administrative IP only\naws ec2 authorize-security-group-ingress \\\n    --group-id sg-0123456789abcdef0 \\\n    --protocol tcp \\\n    --port 22 \\\n    --cidr 203.0.113.50/32\n```",
+    "real_world_use_case": "A database is accessible to developers during testing, but breaks when deployed behind an Auto Scaling Group. The team replaces static CIDR rules in the database Security Group with a dynamic reference to `sg-web-asg`, allowing any dynamically scaled instance to connect seamlessly.",
+    "related_concepts": ["aws_security_groups_and_nacls", "troubleshoot_connection_timed_out", "aws_ec2_instances"],
+    "interview_questions": [
+      {
+        "question": "How do you allow an Auto Scaling Group of web servers to access an RDS database securely without hardcoding IP addresses?",
+        "answer": "In the RDS Security Group inbound rules, specify the Security Group ID of the web servers (e.g., sg-web-asg) as the Source instead of an IP CIDR block. This allows any EC2 instance launched with that security group to connect automatically regardless of its private IP."
+      }
+    ],
+    "troubleshooting_guidance": "If traffic is blocked between two EC2 instances in the same VPC: Check if the receiving instance's Security Group allows traffic from the sending instance's Security Group ID or private IP.",
+    "patterns": [
+      "how to troubleshoot security group errors in aws",
+      "why is my security group blocking traffic",
+      "how to reference another security group as source in aws",
+      "is security group outbound rule needed for http response",
+      "how to check active security group rules on ec2"
+    ],
+    "responses": [
+      "### Troubleshooting Security Group Configuration Errors\n\n**Definition**: Identifying and fixing virtual firewall rules blocking network traffic in AWS.\n\n#### 1. Top Mistakes to Avoid\n• **Missing /32 on single IP**: When whitelisting your IP, you must specify `/32` (e.g., `203.0.113.10/32`).\n• **Editing Outbound for Return Traffic**: Security Groups are **Stateful**! Inbound responses are automatically permitted.\n• **Hardcoding Private IPs**: Never hardcode private IPs between tiers. In the Database SG, set **Source = `sg-app`** (reference the App Security Group ID) so Auto Scaling instances connect automatically!\n\n#### 2. Symptom\nIf requests to a port return **\"Connection Timed Out\"**, the Security Group is almost certainly the culprit."
+    ]
+  },
+  {
+    "tag": "troubleshoot_s3_access_denied",
+    "domain": "troubleshooting",
+    "topic_name": "Troubleshooting S3 Access Denied (403 Forbidden)",
+    "difficulty_level": "intermediate",
+    "definition": "A systematic triage guide to isolate and resolve HTTP 403 Access Denied errors when accessing Amazon S3 objects and buckets.",
+    "detailed_explanation": "The 4-Point S3 Access Evaluation Triangle:\n\n1. S3 Block Public Access:\n• Configurable at both Account and Bucket levels. Overrides all bucket policies and ACLs.\n\n2. S3 Bucket Policy (Resource-Based):\n• Check for explicit `Deny` statements. An explicit `Deny` in a bucket policy overrides all IAM `Allow` policies.\n• Common pitfall: Denying non-TLS requests without excluding initial bucket creation, or mismatching resource ARN (`arn:aws:s3:::mybucket/*` vs `arn:aws:s3:::mybucket`).\n\n3. IAM Identity-Based Policy:\n• The IAM user or role must have explicit `s3:GetObject` permission for object downloads and `s3:ListBucket` to list contents.\n\n4. AWS KMS Encryption Permissions:\n• If the S3 object is encrypted with a Customer Managed KMS Key (SSE-KMS), the user must have both S3 permissions AND `kms:Decrypt` permission on the target KMS key ARN.",
+    "how_it_works": "When an application requests `s3.amazonaws.com/my-bucket/data.csv`: (1) AWS evaluates S3 Block Public Access. (2) Evaluates S3 Bucket Policy. (3) Evaluates IAM User/Role Policy. (4) Evaluates KMS Key Policy. If any policy has an explicit Deny, or if no policy grants an explicit Allow, AWS returns `HTTP 403 Forbidden: Access Denied`.",
+    "practical_example": "Diagnosing S3 Access Denied via AWS CLI:\n```bash\n# 1. Test head-object to check specific permission\naws s3api head-object \\\n    --bucket my-secure-bucket \\\n    --key data.csv\n\n# 2. Check S3 Block Public Access settings\naws s3api get-public-access-block --bucket my-secure-bucket\n\n# 3. View Bucket Policy\naws s3api get-bucket-policy --bucket my-secure-bucket --output json\n```",
+    "real_world_use_case": "An EC2 instance with an IAM role granting `s3:*` fails to read encrypted database backups from an S3 bucket with '403 Access Denied'. The engineer discovers the bucket uses SSE-KMS with a custom key; adding `kms:Decrypt` for the key ARN to the EC2 IAM role immediately restores access.",
+    "related_concepts": ["aws_s3_storage_classes", "aws_iam_overview", "aws_security_and_troubleshooting"],
+    "interview_questions": [
+      {
+        "question": "An IAM role has AdministratorAccess, but receives Access Denied reading an S3 object. What are the three most likely causes?",
+        "answer": "1. An explicit 'Deny' statement exists in the S3 Bucket Policy. 2. The object is encrypted with a Customer Managed KMS key (SSE-KMS) and the IAM role lacks 'kms:Decrypt' permissions. 3. S3 Object Ownership is set to Object Writer and the object was uploaded by another AWS account without granting bucket owner access."
+      }
+    ],
+    "troubleshooting_guidance": "Always check both the bucket ARN (`arn:aws:s3:::mybucket`) and the object wildcard ARN (`arn:aws:s3:::mybucket/*`). `s3:ListBucket` requires the bucket ARN; `s3:GetObject` requires the object wildcard ARN.",
+    "patterns": [
+      "how to fix s3 access denied 403 forbidden",
+      "why does my iam user get access denied on s3",
+      "how to troubleshoot s3 bucket policy permissions",
+      "what causes s3 403 error when using kms encryption",
+      "difference between bucket arn and object arn in s3 policy"
+    ],
+    "responses": [
+      "### Troubleshooting Amazon S3 Access Denied (HTTP 403)\n\n**Definition**: The diagnostic checklist to resolve 403 Forbidden errors when reading or writing S3 objects.\n\n#### 1. The 4-Point Checklist\n1. **Explicit Deny in Bucket Policy**: Remember: an explicit **Deny always beats an Allow**!\n2. **KMS Decryption Permissions**: If the bucket uses SSE-KMS encryption, your IAM role must have **`kms:Decrypt`** on the KMS Key ARN!\n3. **Bucket vs Object ARN Mismatch**:\n   - `s3:ListBucket` requires `arn:aws:s3:::mybucket`\n   - `s3:GetObject` requires `arn:aws:s3:::mybucket/*`\n4. **S3 Block Public Access**: Check if account-level or bucket-level blocks are enabled.\n\n#### 2. Diagnostic Command\nRun `aws s3api get-bucket-policy --bucket <name>` to inspect active bucket restrictions."
+    ]
+  }
+]
+

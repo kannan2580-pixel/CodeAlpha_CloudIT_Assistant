@@ -1,0 +1,135 @@
+[
+  {
+    "tag": "networking_ipv4_and_ipv6",
+    "domain": "networking",
+    "topic_name": "IPv4 vs IPv6 Addressing",
+    "difficulty_level": "intermediate",
+    "definition": "Internet Protocol (IP) addresses are numerical labels assigned to each device connected to a computer network that uses the Internet Protocol for communication.",
+    "detailed_explanation": "1. IPv4 (Internet Protocol Version 4):\n• Length: 32 bits divided into 4 octets (8 bits each) written in dotted-decimal format (e.g., `192.168.1.1`).\n• Total Address Space: $2^{32} \\approx 4.29$ billion addresses.\n• Exhaustion: Officially exhausted in 2011; mitigated by NAT, private IP ranges (RFC 1918), and CIDR.\n• Structure: Network portion + Host portion.\n\n2. IPv6 (Internet Protocol Version 6):\n• Length: 128 bits divided into 8 groups of 4 hexadecimal digits separated by colons (e.g., `2001:0db8:85a3:0000:0000:8a2e:0370:7334`).\n• Total Address Space: $2^{128} \\approx 3.4 \\times 10^{38}$ addresses (virtually inexhaustible).\n• Features: No need for NAT (every device can have a globally unique IP); built-in IPsec security; simplified headers without checksums; SLAAC auto-configuration; no broadcast addressing (replaced by efficient Multicast).\n• Compression Rules: Leading zeros can be omitted (`:0042:` $\\rightarrow$ `:42:`); consecutive blocks of zeros can be compressed once with `::`.",
+    "how_it_works": "In modern dual-stack networks, operating systems run IPv4 and IPv6 protocol stacks simultaneously. When resolving a domain like `google.com`, the resolver requests both DNS 'A' records (IPv4) and 'AAAA' records (IPv6); the Happy Eyeballs algorithm attempts both connections and proceeds with whichever establishes faster.",
+    "practical_example": "Inspecting IPv4 and IPv6 addresses in Linux:\n```bash\n# Show both IPv4 and IPv6 addresses on all interfaces\nip -4 addr show\nip -6 addr show\n```",
+    "real_world_use_case": "Modern mobile telecom networks (5G/LTE) and hyper-scale cloud providers assign native IPv6 addresses to billions of smartphones and IoT devices, utilizing IPv4/IPv6 Dual-Stack VPC subnets to maintain backwards compatibility.",
+    "related_concepts": ["networking_public_and_private_ip", "networking_subnetting_and_cidr", "networking_dns_and_dhcp"],
+    "interview_questions": [
+      {
+        "question": "How many bits are in an IPv4 address vs an IPv6 address?",
+        "answer": "An IPv4 address has 32 bits (approx. 4.3 billion addresses). An IPv6 address has 128 bits (approx. 340 undecillion addresses)."
+      },
+      {
+        "question": "Why does IPv6 eliminate the need for NAT (Network Address Translation)?",
+        "answer": "Because the IPv6 address pool (2^128) is large enough to assign a globally unique, publicly routable IP address to every device on Earth, eliminating the address scarcity that necessitated IPv4 NAT."
+      }
+    ],
+    "troubleshooting_guidance": "If a host experiences slow web browsing, test whether IPv6 is misconfigured or dropping packets by comparing `curl -4 https://example.com` against `curl -6 https://example.com`.",
+    "patterns": [
+      "difference between ipv4 and ipv6",
+      "how many bits in ipv4 and ipv6",
+      "why do we need ipv6 if we have ipv4",
+      "how does ipv6 compression work",
+      "what is dual stack networking"
+    ],
+    "responses": [
+      "### IPv4 vs IPv6 Addressing\n\n**Definition**: The logical Layer 3 addressing protocols that identify network devices worldwide.\n\n#### 1. Comparison Matrix\n• **Address Length**: IPv4 is **32-bit** (4.29 billion IPs); IPv6 is **128-bit** (3.4 $\\times$ 10³⁸ IPs).\n• **Format**: IPv4 is dotted decimal (`192.168.1.1`); IPv6 is hexadecimal (`2001:db8::1`).\n• **NAT Requirement**: IPv4 heavily depends on **NAT/PAT** due to address exhaustion; IPv6 does not require NAT.\n• **Broadcast**: IPv4 uses Broadcast; IPv6 eliminates broadcast in favor of **Multicast**.\n\n#### 2. Dual-Stack Operation\nModern cloud systems run both stacks in parallel: DNS **A** records return IPv4, and **AAAA** records return IPv6."
+    ]
+  },
+  {
+    "tag": "networking_public_and_private_ip",
+    "domain": "networking",
+    "topic_name": "Public vs Private IP Addresses and RFC 1918",
+    "difficulty_level": "beginner",
+    "definition": "Public IP addresses are globally unique and routable across the public internet, whereas Private IP addresses (defined in RFC 1918) are reserved for use within internal local networks and cannot be routed across the public internet.",
+    "detailed_explanation": "1. RFC 1918 Private IP Ranges:\n• Class A: `10.0.0.0` to `10.255.255.255` (`10.0.0.0/8`) $\\rightarrow$ 16,777,216 addresses (Standard for corporate data centers and AWS VPCs).\n• Class B: `172.16.0.0` to `172.31.255.255` (`172.16.0.0/12`) $\\rightarrow$ 1,048,576 addresses (Default for Docker bridge networks and AWS default VPCs).\n• Class C: `192.168.0.0` to `192.168.255.255` (`192.168.0.0/16`) $\\rightarrow$ 65,536 addresses (Standard for home Wi-Fi routers and small offices).\n\n2. Special Purpose IP Ranges:\n• Loopback: `127.0.0.0/8` (`127.0.0.1` / localhost) for communicating with software on the local host.\n• APIPA (Automatic Private IP Addressing): `169.254.0.0/16` assigned by the OS when a DHCP server is unreachable. (Also used by AWS EC2 for Instance Metadata at `169.254.169.254`).\n• CGNAT (Carrier-Grade NAT): `100.64.0.0/10` used by ISPs to share public IPs among customers.\n\n3. Public IP Addresses:\n• Coordinated globally by IANA (Internet Assigned Numbers Authority) and regional internet registries (ARIN, RIPE, APNIC).",
+    "how_it_works": "Internet Service Providers and public internet routers are configured by default to drop any packet with an RFC 1918 private destination IP address. To access the internet, private devices pass through a NAT router, which rewrites the private source IP to a valid public IP.",
+    "practical_example": "Checking private local IP vs public internet IP in Linux:\n```bash\n# Check internal private IP\nip -4 addr show eth0 | grep inet\n\n# Check external public IP via API query\ncurl -s https://checkip.amazonaws.com\n```",
+    "real_world_use_case": "A company has 5,000 office laptops all numbered in the private `10.10.0.0/16` range. When browsing the web, an enterprise NAT gateway translates their traffic through a pool of 4 public IP addresses.",
+    "related_concepts": ["networking_ipv4_and_ipv6", "networking_nat_and_pat", "networking_subnetting_and_cidr"],
+    "interview_questions": [
+      {
+        "question": "What are the three RFC 1918 private IP address ranges?",
+        "answer": "1. 10.0.0.0/8 (10.0.0.0 to 10.255.255.255). 2. 172.16.0.0/12 (172.16.0.0 to 172.31.255.255). 3. 192.168.0.0/16 (192.168.0.0 to 192.168.255.255)."
+      },
+      {
+        "question": "If a Windows or Linux machine has an IP address starting with 169.254.x.x, what does that indicate?",
+        "answer": "It indicates an APIPA (Automatic Private IP Addressing) address. The client attempted to obtain an IP via DHCP, but the DHCP server was unreachable or failed to respond."
+      }
+    ],
+    "troubleshooting_guidance": "If you see a `169.254.x.x` address on a client, verify physical Ethernet cable connection, check if the DHCP server daemon is running, and inspect VLAN assignments on the upstream switch.",
+    "patterns": [
+      "what is the difference between public and private ip",
+      "what are the rfc 1918 private ip ranges",
+      "what is 127 0 0 1 localhost",
+      "what does a 169 254 ip address mean",
+      "can private ip addresses be routed on the internet"
+    ],
+    "responses": [
+      "### Public vs Private IP Addresses & RFC 1918\n\n**Definition**: The logical division separating globally routable internet addresses from internal local network addresses.\n\n#### 1. The 3 RFC 1918 Private Ranges\n• **Class A**: `10.0.0.0/8` (`10.0.0.0` - `10.255.255.255`) $\\rightarrow$ 16 Million IPs. (AWS VPC standard).\n• **Class B**: `172.16.0.0/12` (`172.16.0.0` - `172.31.255.255`) $\\rightarrow$ 1 Million IPs. (Docker bridge default).\n• **Class C**: `192.168.0.0/16` (`192.168.0.0` - `192.168.255.255`) $\\rightarrow$ 65k IPs. (Home routers).\n\n#### 2. Special Reserved IPs\n• **`127.0.0.1`** (Loopback / Localhost): Inter-process communication on the local machine.\n• **`169.254.x.x`** (APIPA): Assigned when DHCP fails. (Also used for AWS Instance Metadata `169.254.169.254`).\n\n#### 3. Core Rule\nPrivate IPs **cannot be routed across the public internet**; they require **NAT** to access the web."
+    ]
+  },
+  {
+    "tag": "networking_subnetting_and_cidr",
+    "domain": "networking",
+    "topic_name": "Subnetting and CIDR Notation",
+    "difficulty_level": "intermediate",
+    "definition": "Subnetting is the practice of dividing a large computer network into smaller, logically isolated sub-networks (subnets). Classless Inter-Domain Routing (CIDR) uses prefix length notation (e.g., /24) to represent subnet masks flexibly.",
+    "detailed_explanation": "1. Why Subnet?\n• Security: Isolates database tiers from public web tiers.\n• Performance: Reduces broadcast domain size, stopping broadcast storms.\n• Organization: Allocates IP pools to distinct departments or cloud AZs.\n\n2. Subnet Mask & CIDR Prefix:\n• A subnet mask is a 32-bit number where leading 1s represent the Network bits and trailing 0s represent the Host bits.\n• CIDR notation (`/N`) indicates the count of contiguous leading 1s.\n• Common Subnet Sizes:\n  - `/24` $\\rightarrow$ Mask: `255.255.255.0` $\\rightarrow$ $2^{(32-24)} = 256$ total IPs (254 usable in standard networking, 251 in AWS).\n  - `/25` $\\rightarrow$ Mask: `255.255.255.128` $\\rightarrow$ 128 total IPs (126 usable).\n  - `/26` $\\rightarrow$ Mask: `255.255.255.192` $\\rightarrow$ 64 total IPs (62 usable).\n  - `/16` $\\rightarrow$ Mask: `255.255.0.0` $\\rightarrow$ 65,536 total IPs (65,534 usable).\n  - `/32` $\\rightarrow$ Single specific host IP (`255.255.255.255`).\n  - `/0` $\\rightarrow$ The entire internet (`0.0.0.0/0`).\n\n3. Formula for Usable Hosts:\n• Standard Networking: $\\text{Usable Hosts} = 2^h - 2$ (subtracting Network ID and Broadcast ID).\n• AWS Subnets: $\\text{Usable Hosts} = 2^h - 5$ (AWS reserves .0, .1, .2, .3, and .255).",
+    "how_it_works": "Routers perform a bitwise AND operation between a destination IP address and the subnet mask. If the resulting Network ID matches a local subnet route, the router delivers the frame directly to the host via ARP.",
+    "practical_example": "Calculating subnet details for `192.168.1.0/26`:\n```text\nCIDR: 192.168.1.0/26\nSubnet Mask: 255.255.255.192\nHost bits: 32 - 26 = 6 bits\nTotal IPs: 2^6 = 64\nUsable IPs: 64 - 2 = 62\nNetwork ID: 192.168.1.0\nFirst Usable IP: 192.168.1.1\nLast Usable IP: 192.168.1.62\nBroadcast IP: 192.168.1.63\n```",
+    "real_world_use_case": "A network architect designs an AWS VPC with CIDR `10.0.0.0/16`. They carve it into `/24` subnets (251 usable IPs each), dedicating two public `/24` subnets for Load Balancers and four private `/24` subnets across multiple AZs for application servers.",
+    "related_concepts": ["networking_ipv4_and_ipv6", "networking_public_and_private_ip", "aws_vpc_architecture"],
+    "interview_questions": [
+      {
+        "question": "How many usable IP addresses are available in a standard /24 subnet vs an AWS VPC /24 subnet?",
+        "answer": "In standard networking, a /24 has 256 total IPs and 254 usable IPs (2^8 - 2), reserving the Network ID (.0) and Broadcast ID (.255). In AWS, exactly 251 IPs are usable because AWS reserves 5 IPs (.0 network, .1 VPC router, .2 DNS, .3 future use, and .255 broadcast)."
+      },
+      {
+        "question": "What is the subnet mask for a /28 network and how many usable IPs does it have?",
+        "answer": "A /28 has 4 host bits (32 - 28 = 4). The subnet mask is 255.255.255.240. It has 16 total IPs (2^4 = 16) and 14 usable IPs in standard networking (11 usable in AWS)."
+      }
+    ],
+    "troubleshooting_guidance": "If two subnets cannot communicate across a router, calculate their Network IDs using their CIDR masks to verify there is no overlapping IP range or subnet mask mismatch.",
+    "patterns": [
+      "what is subnetting and cidr in networking",
+      "how to calculate usable ips in a subnet",
+      "what does slash 24 mean in cidr notation",
+      "how many ips in a slash 16 24 28 subnet",
+      "difference between network address and broadcast address"
+    ],
+    "responses": [
+      "### Subnetting and CIDR (Classless Inter-Domain Routing)\n\n**Definition**: Segmenting a large IP address block into smaller, isolated sub-networks to conserve IPs, enhance security, and limit broadcast domains.\n\n#### 1. CIDR Cheat Sheet\n• **`/32`**: 1 single host IP (`255.255.255.255`).\n• **`/28`**: 16 total IPs $\\rightarrow$ **14 usable** in standard LAN (**11 in AWS**).\n• **`/24`**: 256 total IPs $\\rightarrow$ **254 usable** in standard LAN (**251 in AWS**).\n• **`/16`**: 65,536 total IPs (standard for AWS VPCs).\n• **`/0`**: `0.0.0.0/0` represents the entire internet.\n\n#### 2. Usable IP Formula\n$$\\text{Usable Hosts} = 2^{(32 - \\text{CIDR})} - 2$$\n*(Always subtract 2 for Network ID and Broadcast ID; in AWS subtract 5).* "
+    ]
+  },
+  {
+    "tag": "networking_mac_addresses_and_arp",
+    "domain": "networking",
+    "topic_name": "MAC Addresses and Address Resolution Protocol (ARP)",
+    "difficulty_level": "intermediate",
+    "definition": "A MAC address is a permanent hardware physical identifier for a Network Interface Card (NIC) at Layer 2, while ARP translates logical Layer 3 IP addresses into physical Layer 2 MAC addresses.",
+    "detailed_explanation": "1. MAC (Media Access Control) Address:\n• Structure: 48-bit (6 bytes) hexadecimal address (e.g., `00:1A:2B:3C:4D:5E`).\n• Organizationally Unique Identifier (OUI): First 24 bits identify the hardware manufacturer (Cisco, Intel, Apple).\n• Device Identifier: Last 24 bits uniquely identify the physical NIC.\n\n2. ARP (Address Resolution Protocol - RFC 826):\n• Problem: When Computer A wants to send a packet to Computer B on the same local LAN (`192.168.1.50`), it knows B's IP address, but its Ethernet switch can only forward frames using Layer 2 MAC addresses.\n• ARP Request: A broadcasts an Ethernet frame (`FF:FF:FF:FF:FF:FF`): *'Who has IP 192.168.1.50? Tell 192.168.1.10'*. All devices on the LAN hear this.\n• ARP Reply: B recognizes its IP and unicasts back to A: *'192.168.1.50 is at 00:1A:2B:3C:4D:5E'*.\n• ARP Cache: Both devices cache the IP-to-MAC mapping in memory to avoid repeated broadcasts.",
+    "how_it_works": "The kernel checks its ARP cache (`arp -a` or `ip neigh`). If the MAC is cached, it immediately builds an Ethernet frame. If not, it halts packet transmission, issues an ARP broadcast, populates the cache upon receiving the reply, and transmits the payload.",
+    "practical_example": "Viewing and managing the ARP table in Linux:\n```bash\n# Show ARP neighbor table\nip neigh show\n# 192.168.1.1 dev eth0 lladdr 00:11:22:33:44:55 REACHABLE\n\n# Flush ARP cache\nsudo ip neigh flush all\n```",
+    "real_world_use_case": "A network switch uses ARP responses to populate its CAM (Content Addressable Memory) table, mapping physical switch ports to connected device MAC addresses to switch Ethernet frames with zero latency.",
+    "related_concepts": ["networking_osi_model", "networking_routing_and_switching", "networking_vlan_and_segmentation"],
+    "interview_questions": [
+      {
+        "question": "What happens when Computer A wants to send a packet to Computer B on an external remote network?",
+        "answer": "Computer A realizes Computer B is on a different subnet. Computer A does NOT ARP for B's MAC; instead, it ARPs for the MAC address of its Default Gateway (the local router). The router receives the frame and routes it across WAN links."
+      },
+      {
+        "question": "What is ARP Spoofing / Poisoning?",
+        "answer": "An attack where a malicious device sends unsolicited, forged ARP replies associating its own MAC address with the IP address of the Default Gateway, redirecting all local traffic through the attacker's machine (Man-in-the-Middle attack)."
+      }
+    ],
+    "troubleshooting_guidance": "If two servers on the same local subnet cannot ping each other: Run `ip neigh show` on both servers. If the state says `FAILED` or incomplete, check for physical switch port VLAN mismatches or local host firewall rules dropping ARP packets.",
+    "patterns": [
+      "what is a mac address in networking",
+      "how does address resolution protocol arp work",
+      "difference between mac address and ip address",
+      "how to check arp table in linux with ip neigh",
+      "what is arp spoofing in network security"
+    ],
+    "responses": [
+      "### MAC Addresses and ARP (Address Resolution Protocol)\n\n**Definition**: The Layer 2 physical addressing and resolution system binding IP addresses to hardware NICs.\n\n#### 1. MAC Address\n• **48-bit (6-byte)** hardware address burnt into the NIC.\n• First 24 bits = **OUI** (Manufacturer like Intel/Dell); Last 24 bits = Unique serial.\n\n#### 2. How ARP Works (The Translation Bridge)\n1. Host A needs to send data to IP `192.168.1.50` on the local LAN.\n2. Host A broadcasts an **ARP Request**: *\"Who has 192.168.1.50?\"*\n3. Host B responds with an **ARP Reply**: *\"I have 192.168.1.50; my MAC is 00:1A:2B:3C:4D:5E\"*.\n4. Host A saves this in its **ARP Cache** (`ip neigh`)."
+    ]
+  }
+]
+

@@ -1,0 +1,152 @@
+[
+  {
+    "tag": "aws_iam",
+    "domain": "aws",
+    "topic_name": "AWS IAM Users, Groups, Roles, and Policies",
+    "difficulty_level": "intermediate",
+    "definition": "AWS Identity and Access Management (IAM) is a web service that helps you securely control individual and programmatic access to AWS resources through Authentication and Authorization.",
+    "detailed_explanation": "IAM provides global security management (no regional endpoint selection).\n\nCore IAM Entities:\n1. Root User: The initial account owner identity created with the email address. Has unrestricted access to all resources and billing. Best practice: Lock away root credentials, enable MFA, and never use root for daily tasks.\n2. IAM Users: Individual identities with long-term credentials (password for AWS Management Console, Access Keys for CLI/SDK).\n3. IAM Groups: Collections of IAM users. Permissions attached to a group are inherited by all member users (e.g., 'DevOps', 'SecOps'). Groups cannot contain other groups.\n4. IAM Roles: Temporary identities assumed by trusted entities (EC2 instances, Lambda functions, cross-account administrators) that issue short-lived temporary security credentials via AWS Security Token Service (STS). Eliminates hardcoding access keys.\n5. IAM Policies: JSON documents defining permissions with `Effect` (Allow/Deny), `Action` (e.g., `s3:GetObject`), `Resource` (ARN), and optional `Condition`.",
+    "how_it_works": "When an entity makes an AWS API request, IAM evaluates all applicable policies:\n1. Explicit Deny: If any policy statement explicitly denies the action, the request is immediately denied.\n2. Explicit Allow: If no explicit deny exists and an explicit allow exists, the request is permitted.\n3. Default Deny: If neither exists, access is denied by default.",
+    "practical_example": "Read-only S3 Policy JSON:\n```json\n{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Sid\": \"AllowS3ReadOnly\",\n      \"Effect\": \"Allow\",\n      \"Action\": [\n        \"s3:Get*\",\n        \"s3:List*\"\n      ],\n      \"Resource\": \"*\"\n    }\n  ]\n}\n```",
+    "real_world_use_case": "An enterprise web app on EC2 needs to read images from an S3 bucket. Rather than storing access keys in code, the admin creates an IAM Role with S3 read permissions and attaches it as an Instance Profile to the EC2 instance, completely eliminating credential leak risks.",
+    "related_concepts": ["aws_managed_vs_inline_policies", "aws_trust_vs_permission_policies", "aws_mfa_and_access_keys"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between an IAM User and an IAM Role?",
+        "answer": "An IAM User is an individual identity with permanent credentials (password or access keys). An IAM Role is an identity assumed by trusted services or users that issues short-lived, auto-rotating temporary credentials via AWS STS."
+      },
+      {
+        "question": "Explain the IAM policy evaluation logic order.",
+        "answer": "All requests start with an implicit Default Deny. An Explicit Deny in any matching policy always overrides any Allow. An action is permitted only if an Explicit Allow exists with zero matching Explicit Denies."
+      }
+    ],
+    "troubleshooting_guidance": "Use AWS IAM Policy Simulator to test whether an IAM user or role has permission for a specific action against a target ARN without executing real API calls.",
+    "patterns": [
+      "what is aws iam",
+      "explain iam users groups and roles",
+      "how does iam policy evaluation work",
+      "what is an iam role in aws",
+      "why should we not use the aws root user",
+      "difference between iam user and role"
+    ],
+    "responses": [
+      "### AWS IAM (Identity and Access Management)\n\n**Definition**: The centralized security service controlling Authentication (who you are) and Authorization (what permissions you have) across AWS resources.\n\n#### 1. Core IAM Entities\n• **Root User**: Created with account setup; has total, irrevocable power. Must be secured with MFA and kept dormant.\n• **IAM Users**: People or external systems with long-term credentials (password, Access Keys).\n• **IAM Groups**: Collections of users sharing the same permission policies.\n• **IAM Roles**: Identities assumed by services (EC2, Lambda) or federated users via temporary, auto-expiring STS tokens.\n• **IAM Policies**: JSON permission documents evaluated at request time.\n\n#### 2. Golden Security Rules\n1. Enforce the **Principle of Least Privilege** (grant minimum necessary permissions).\n2. Never embed access keys in code — use **IAM Roles** for EC2 and Lambda.\n3. Enforce **MFA** on all administrative users."
+    ]
+  },
+  {
+    "tag": "aws_managed_vs_inline_policies",
+    "domain": "aws",
+    "topic_name": "AWS Managed Policies vs Inline Policies",
+    "difficulty_level": "intermediate",
+    "definition": "IAM policies exist in three distinct deployment formats: AWS Managed Policies, Customer Managed Policies, and Inline Policies.",
+    "detailed_explanation": "1. AWS Managed Policies:\n• Created, maintained, and updated directly by AWS (e.g., `AdministratorAccess`, `AmazonS3ReadOnlyAccess`).\n• Cannot be edited by customers.\n• Can be attached to multiple users, groups, and roles simultaneously.\n\n2. Customer Managed Policies:\n• Standalone JSON policies created and maintained by your organization.\n• Support versioning (up to 5 versions) and rollback.\n• Reusable across multiple users, groups, and roles.\n• Recommended best practice by AWS for custom permissions.\n\n3. Inline Policies:\n• Policies embedded directly into a single specific IAM user, group, or role.\n• Strict 1-to-1 relationship: if the user/role is deleted, the inline policy is destroyed.\n• Does not support versioning or reuse.\n• Used only when an admin wants to ensure a permission is never inadvertently attached to any other entity.",
+    "how_it_works": "When an IAM entity makes an API call, AWS evaluates all attached Managed Policies and Inline Policies combined. Changes made to a Customer Managed policy take effect instantaneously across every user and role to which it is attached.",
+    "practical_example": "Creating a Customer Managed Policy via CLI:\n```bash\naws iam create-policy \\\n    --policy-name LimitEC2StartStop \\\n    --policy-document file://ec2_start_stop.json\n```",
+    "real_world_use_case": "A cloud platform team defines a Customer Managed Policy `DevDatabaseAccess` and attaches it to the `Developers` IAM group. When a new database is provisioned, updating the policy once automatically updates permissions for all 45 developers.",
+    "related_concepts": ["aws_iam_overview", "aws_trust_vs_permission_policies", "aws_security_and_troubleshooting"],
+    "interview_questions": [
+      {
+        "question": "Why does AWS recommend Customer Managed policies over Inline policies?",
+        "answer": "Customer Managed policies support reusability across multiple entities, centralized auditing, policy version control (up to 5 versions with instant rollback), and access reviews."
+      }
+    ],
+    "troubleshooting_guidance": "If modifying a policy fails with 'LimitExceeded', check if you have exceeded the 5-version limit on a Customer Managed Policy. Use `aws iam delete-policy-version` to prune older non-default versions.",
+    "patterns": [
+      "what is the difference between managed and inline policy in aws",
+      "explain aws managed policies vs customer managed policies",
+      "when to use inline policies in aws",
+      "difference between standalone and inline policy in iam",
+      "why use customer managed policies in aws"
+    ],
+    "responses": [
+      "### AWS Managed vs Customer Managed vs Inline Policies\n\n**Definition**: The three ways to package and attach JSON permissions in AWS IAM.\n\n#### 1. Quick Comparison\n• **AWS Managed Policies**: Maintained by AWS (e.g., `AmazonEC2FullAccess`). Reusable, but cannot be modified by the user.\n• **Customer Managed Policies**: Created by you. Reusable across multiple users, groups, and roles. Supports **policy versioning** (5 versions with rollback). **AWS Best Practice**.\n• **Inline Policies**: Embedded strictly inside one specific user or role. 1:1 relationship; deleted if the parent entity is deleted. No versioning.\n\n#### 2. Key Rule\nPrefer **Customer Managed Policies** for ease of auditing, consistency, and automated version control."
+    ]
+  },
+  {
+    "tag": "aws_trust_vs_permission_policies",
+    "domain": "aws",
+    "topic_name": "Trust Policies vs Permission Policies in IAM Roles",
+    "difficulty_level": "advanced",
+    "definition": "An IAM Role requires two distinct policies: a Trust Policy (defining who can assume the role) and a Permission Policy (defining what the role can do once assumed).",
+    "detailed_explanation": "1. Trust Policy (Resource-Based Policy for the Role):\n• Answers: *Who is allowed to assume this role?*\n• Attached directly to the IAM Role entity.\n• Uses the `sts:AssumeRole` action.\n• The `Principal` element specifies the trusted entity (e.g., `ec2.amazonaws.com`, `lambda.amazonaws.com`, or an external AWS Account ID `123456789012`).\n\n2. Permission Policy (Identity-Based Policy for the Role):\n• Answers: *What actions is the role authorized to execute?*\n• Attached to the role.\n• Defines allowances for AWS services (e.g., `s3:GetObject`, `dynamodb:PutItem`).",
+    "how_it_works": "1. An EC2 instance initiates an AssumeRole call via the instance profile.\n2. AWS STS checks the Role's Trust Policy. If `ec2.amazonaws.com` is listed as a trusted Principal, STS issues temporary credentials.\n3. The application uses the credentials to access S3. AWS IAM checks the Role's Permission Policy to confirm `s3:GetObject` is allowed.",
+    "practical_example": "Trust Policy allowing EC2 to assume the role:\n```json\n{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Principal\": {\n        \"Service\": \"ec2.amazonaws.com\"\n      },\n      \"Action\": \"sts:AssumeRole\"\n    }\n  ]\n}\n```",
+    "real_world_use_case": "Cross-Account Access: Company A needs a third-party security auditing firm (Account B) to scan its infrastructure. Company A creates an IAM Role with a Trust Policy specifying Account B as the Principal with an `sts:ExternalId` condition, granting read-only access without exchanging long-term access keys.",
+    "related_concepts": ["aws_iam_overview", "aws_mfa_and_access_keys", "aws_security_and_troubleshooting"],
+    "interview_questions": [
+      {
+        "question": "Why is an External ID used in cross-account IAM Trust Policies?",
+        "answer": "An External ID prevents the 'Confused Deputy' problem in cross-account integrations by ensuring the third-party service assumes the role only on behalf of the designated customer client."
+      }
+    ],
+    "troubleshooting_guidance": "If an EC2 instance receives `AccessDenied` calling an AWS service: (1) Verify the IAM Role is attached to the EC2 Instance Profile. (2) Confirm the Trust Policy specifies `Service: ec2.amazonaws.com`. (3) Verify the Permission Policy grants the specific action on the target resource ARN.",
+    "patterns": [
+      "what is the difference between trust policy and permission policy",
+      "explain iam trust policy vs permissions policy",
+      "how does assume role work in aws",
+      "what is the principal element in a trust policy",
+      "how to configure cross account iam role"
+    ],
+    "responses": [
+      "### Trust Policies vs Permission Policies (IAM Roles)\n\n**Definition**: The two cooperative halves of every IAM Role:\n\n#### 1. Core Distinction\n• **Trust Policy (Who can assume)**: Defines **trusted Principals** (e.g., `ec2.amazonaws.com`, another AWS account). Uses action `sts:AssumeRole`.\n• **Permission Policy (What it can do)**: Defines **resource actions** (e.g., `s3:PutObject`, `ec2:DescribeInstances`) granted once the role is assumed.\n\n#### 2. Practical Mental Model\n• The **Trust Policy** is the *key to the door* (it allows you to step into the role).\n• The **Permission Policy** is the *badge you wear inside* (it defines which rooms you can enter)."
+    ]
+  },
+  {
+    "tag": "aws_mfa_and_access_keys",
+    "domain": "aws",
+    "topic_name": "AWS MFA and Access Keys",
+    "difficulty_level": "intermediate",
+    "definition": "Multi-Factor Authentication (MFA) adds a second layer of defense beyond passwords, while Access Keys provide programmatic authentication for the AWS CLI and SDKs.",
+    "detailed_explanation": "1. Multi-Factor Authentication (MFA):\n• Factors: Something you know (password) + Something you have (authenticator app, FIDO security key, hardware token).\n• Critical on the AWS Root Account and all IAM users with administrative permissions.\n• Supported types: Authenticator Apps (Google Authenticator, Authy), FIDO2 Hardware Keys (YubiKey), and Hardware TOTP tokens.\n\n2. AWS Access Keys:\n• Pair consisting of an Access Key ID (e.g., `AKIA...`) and Secret Access Key.\n• Used for authenticating AWS CLI, SDK, and direct REST API calls.\n• Best practices: Never commit keys to public GitHub repositories; rotate every 90 days; enforce MFA for CLI operations via `aws sts get-session-token`.",
+    "how_it_works": "When logging into the console, after entering the password, AWS prompts for a 6-digit TOTP code generated by the user's authenticator app. For programmatic access, AWS signature version 4 (SigV4) uses the Secret Access Key to cryptographically sign every HTTP request.",
+    "practical_example": "Enforcing MFA in an IAM Policy via `Condition`:\n```json\n{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Sid\": \"BlockNonMFAActions\",\n      \"Effect\": \"Deny\",\n      \"NotAction\": [\n        \"iam:CreateVirtualMFADevice\",\n        \"iam:EnableMFADevice\",\n        \"iam:GetUser\"\n      ],\n      \"Resource\": \"*\",\n      \"Condition\": {\n        \"BoolIfExists\": {\n          \"aws:MultiFactorAuthPresent\": \"false\"\n        }\n      }\n    }\n  ]\n}\n```",
+    "real_world_use_case": "A developer's laptop is compromised. Because all production AWS operations require MFA token verification, the attacker cannot execute destructive API commands using stolen access keys alone.",
+    "related_concepts": ["aws_iam_overview", "aws_cli", "aws_security_and_troubleshooting"],
+    "interview_questions": [
+      {
+        "question": "What immediate remediation steps should you take if an AWS Access Key is exposed on GitHub?",
+        "answer": "1. Immediately deactivate and delete the compromised access key in IAM. 2. Review CloudTrail logs for unauthorized API actions. 3. Check for unauthorized EC2 instances, IAM users, or Lambda functions. 4. Rotate all associated secrets and generate fresh credentials."
+      }
+    ],
+    "troubleshooting_guidance": "If an IAM user is locked out after losing their MFA device, an account administrator can deactivate the old MFA device in the IAM console and register a new one. If the Root user loses MFA, follow the AWS Root MFA recovery workflow using email and telephone verification.",
+    "patterns": [
+      "what are aws access keys and mfa",
+      "how to enable mfa on aws root account",
+      "what to do if access key is leaked on github",
+      "how often should aws access keys be rotated",
+      "how to enforce mfa using iam policies"
+    ],
+    "responses": [
+      "### AWS MFA (Multi-Factor Authentication) and Access Keys\n\n**Definition**: The fundamental credential layers protecting interactive console and programmatic API access.\n\n#### 1. Multi-Factor Authentication (MFA)\n• Requires a password + 6-digit TOTP code (or hardware YubiKey).\n• **Mandatory Requirement**: Enable MFA on the **AWS Root Account** and all privileged IAM users.\n\n#### 2. Access Keys (CLI & SDK)\n• Composed of `Access Key ID` and `Secret Access Key`.\n• **Security Best Practices**:\n  1. Never store access keys in Git repositories.\n  2. Rotate keys every 90 days.\n  3. Use **IAM Roles** instead of long-term access keys for applications running on AWS compute."
+    ]
+  },
+  {
+    "tag": "aws_security_and_troubleshooting",
+    "domain": "aws",
+    "topic_name": "AWS Security Best Practices and Troubleshooting",
+    "difficulty_level": "advanced",
+    "definition": "A comprehensive framework of architectural guardrails, automated compliance tools, and diagnostic workflows designed to secure cloud infrastructure and troubleshoot operational incidents.",
+    "detailed_explanation": "AWS Security Core Services:\n1. AWS Organizations & Service Control Policies (SCPs): Centralized governance across hundreds of accounts; SCPs define maximum allowed permissions for all accounts in an Organizational Unit (OU).\n2. AWS CloudTrail: Records every API call across the account with user identity, timestamp, source IP, and parameters. Essential for forensic incident response.\n3. AWS Config: Continuously records and evaluates resource configurations against compliance rules (e.g., alert if an S3 bucket is public or an EBS volume is unencrypted).\n4. Amazon GuardDuty: Intelligent threat detection using machine learning, analyzing VPC Flow Logs, DNS logs, CloudTrail, and Kubernetes audit logs for malicious activity.\n5. AWS Security Hub: Centralized security posture management aggregating alerts from GuardDuty, Inspector, and IAM Access Analyzer.",
+    "how_it_works": "When an anomaly occurs (e.g., an unauthorized IP attempts SSH brute force on an EC2 instance), GuardDuty detects the signature from VPC Flow Logs, raises a high-severity finding in Security Hub, and triggers an Amazon EventBridge rule that invokes a Lambda function to automatically quarantine the instance.",
+    "practical_example": "Enabling GuardDuty in a region via CLI:\n```bash\naws guardduty create-detector --enable\n```",
+    "real_world_use_case": "A fintech enterprise uses AWS Organizations with SCPs to block all root user actions and prevent any developer from creating non-encrypted EBS volumes, achieving continuous SOC2 and PCI-DSS compliance.",
+    "related_concepts": ["aws_iam_overview", "aws_cloudwatch_and_cloudtrail", "aws_vpc_architecture"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between an IAM Policy and an AWS Organizations Service Control Policy (SCP)?",
+        "answer": "An IAM policy grants permissions to users and roles within an account. An SCP sets the maximum permission boundaries across accounts; if an action is blocked by an SCP, no user or administrator in that account (even root) can perform it."
+      }
+    ],
+    "troubleshooting_guidance": "When investigating unauthorized resource creation: (1) Open AWS CloudTrail Event History. (2) Filter by 'Event name' (e.g., RunInstances, CreateBucket). (3) Identify the IAM Principal, Source IP, and UserAgent.",
+    "patterns": [
+      "what are aws security best practices",
+      "how to troubleshoot security issues in aws",
+      "what is aws guardduty and config",
+      "what is a service control policy scp in aws",
+      "how to audit aws api calls with cloudtrail"
+    ],
+    "responses": [
+      "### AWS Security Best Practices and Troubleshooting\n\n**Definition**: The multi-layered defense-in-depth model safeguarding cloud infrastructure, identity, data, and compliance.\n\n#### 1. Key AWS Security Services\n• **AWS CloudTrail**: Audits **every API call** across your account (Who did What, When, and from Where).\n• **AWS Config**: Audits **resource configurations** over time and alerts on compliance drift.\n• **Amazon GuardDuty**: AI-powered threat detection scanning VPC Flow Logs, DNS logs, and CloudTrail.\n• **AWS Organizations & SCPs**: Guardrails enforcing boundaries across multiple AWS accounts.\n\n#### 2. Top Production Best Practices\n1. Enforce MFA across all console logins.\n2. Apply the Principle of Least Privilege in all IAM policies.\n3. Keep S3 Block Public Access enabled account-wide.\n4. Encrypt all EBS volumes and S3 data at rest using AWS KMS."
+    ]
+  }
+]

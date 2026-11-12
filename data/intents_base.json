@@ -1,0 +1,594 @@
+{
+  "intents": [
+    {
+      "tag": "greetings",
+      "patterns": [
+        "hi",
+        "hello",
+        "hey",
+        "good morning",
+        "good afternoon",
+        "good evening",
+        "how are you",
+        "what's up",
+        "whats up",
+        "hey there",
+        "is anyone there",
+        "hello assistant",
+        "greetings",
+        "hi there",
+        "hey assistant"
+      ],
+      "responses": [
+        "Hello! I am your AI Cloud & IT Support Assistant. How can I help you with AWS, Linux, Networking, or DevOps today?",
+        "Hi there! Welcome. Ready to explore cloud computing, troubleshoot a server error, or learn Linux commands? What's on your mind?",
+        "Hey! I'm here to assist with your cloud architecture, networking protocols, terminal commands, and DevOps questions. How can I assist you today?",
+        "Greetings! I am ready to help you with AWS services, Linux administration, and network troubleshooting. What would you like to explore?"
+      ]
+    },
+    {
+      "tag": "aws_ec2",
+      "patterns": [
+        "what is aws ec2",
+        "explain amazon ec2",
+        "how does ec2 work",
+        "what are ec2 instances used for",
+        "tell me about elastic compute cloud",
+        "how to launch a virtual server in aws"
+      ],
+      "responses": [
+        "Amazon EC2 (Elastic Compute Cloud) provides scalable virtual computing capacity in the AWS cloud.\n\n• **Core Purpose**: Rent virtual servers (called instances) on-demand instead of buying and maintaining physical server hardware.\n• **Key Features**: Customizable CPU, memory (RAM), storage (EBS), and operating systems (Linux/Windows). You can easily scale compute capacity up or down as traffic changes.\n• **Common Use Cases**: Hosting web applications, running API backend services, database servers, and batch processing workloads.\n• **Basic Workflow**: Choose an AMI (Amazon Machine Image OS template) -> Select Instance Type (e.g., t2.micro or t3.micro for light workloads) -> Configure Network & Security Group firewall rules -> Attach Storage -> Launch with an SSH key pair."
+      ]
+    },
+    {
+      "tag": "aws_s3",
+      "patterns": [
+        "what is aws s3",
+        "explain amazon simple storage service",
+        "how does s3 store data",
+        "what is an s3 bucket",
+        "difference between ec2 and s3",
+        "how to use s3 for file storage"
+      ],
+      "responses": [
+        "Amazon S3 (Simple Storage Service) is an object storage service designed for storing and retrieving any amount of data from anywhere on the internet.\n\n• **Core Purpose**: Provides reliable, highly scalable, and secure cloud storage for unstructured files.\n• **Key Concepts**:\n  - **Bucket**: A top-level container for stored files with a globally unique name across all AWS accounts.\n  - **Object**: The actual file (such as images, PDFs, videos, or database backups) along with its metadata and unique key (file path).\n• **Common Use Cases**: Static website hosting (HTML, CSS, JavaScript), media and document storage, automated database backups, and big data analytics lakes.\n• **Storage Classes**: Standard (frequent access), Standard-IA (infrequent access with lower storage cost), and Glacier (low-cost archiving for long-term retention)."
+      ]
+    },
+    {
+      "tag": "aws_iam",
+      "patterns": [
+        "what is aws iam",
+        "explain identity and access management",
+        "how does iam secure aws",
+        "what are iam users groups and roles",
+        "how to set permissions in aws",
+        "what is the principle of least privilege in iam"
+      ],
+      "responses": [
+        "AWS IAM (Identity and Access Management) allows you to securely manage access to AWS services and resources without sharing root credentials.\n\n• **Core Purpose**: Manages Authentication (who can log in) and Authorization (which resources and actions they are allowed to access).\n• **Key Components**:\n  - **IAM Users**: Individual identities created for team members with specific login credentials.\n  - **IAM Groups**: Collections of users sharing identical permission policies (e.g., 'Developers', 'Admins').\n  - **IAM Roles**: Temporary identities assumed by trusted entities, such as an EC2 instance needing permission to read an S3 bucket without hardcoded credentials.\n  - **IAM Policies**: JSON documents defining permissions with `Effect` (Allow/Deny), `Action` (e.g., `s3:GetObject`), and `Resource` (ARN).\n• **Security Best Practice**: Always activate Multi-Factor Authentication (MFA) and enforce the **Principle of Least Privilege** (only grant the minimum permissions required to perform the job)."
+      ]
+    },
+    {
+      "tag": "aws_vpc",
+      "patterns": [
+        "what is aws vpc",
+        "explain virtual private cloud",
+        "what are vpc subnets and route tables",
+        "how to create an isolated network in aws",
+        "difference between public and private subnet in vpc",
+        "what is an internet gateway in aws vpc"
+      ],
+      "responses": [
+        "Amazon VPC (Virtual Private Cloud) allows you to provision a logically isolated section of the AWS Cloud where you can launch AWS resources in a custom virtual network.\n\n• **Core Purpose**: Gives you complete control over your cloud networking environment, including IP address ranges, subnets, route tables, and network gateways.\n• **Key Components**:\n  - **CIDR Block**: The IP address block for your VPC (e.g., `10.0.0.0/16`).\n  - **Subnets**: Subdivisions of your VPC IP range. **Public subnets** have a direct route to an Internet Gateway (IGW) for public web servers. **Private subnets** have no direct internet ingress (ideal for databases and backend services).\n  - **Internet Gateway (IGW)**: Enables bidirectional communication between resources in your public subnets and the public internet.\n  - **NAT Gateway**: Allows instances in private subnets to reach the internet for security updates while preventing the internet from initiating connections to them.\n  - **Route Table**: A set of routing rules that determine where network traffic is directed."
+      ]
+    },
+    {
+      "tag": "linux_commands",
+      "patterns": [
+        "what are common linux commands",
+        "how to navigate directories in linux",
+        "how to list files in linux terminal",
+        "explain basic linux commands for beginners",
+        "how to copy move and delete files in linux",
+        "give me linux terminal cheat sheet",
+        "how to use alias command in linux",
+        "what is alias in linux terminal",
+        "how to create a command shortcut with alias",
+        "explain alias command with example",
+        "how to remove an alias with unalias",
+        "what is unalias command in linux",
+        "how to delete a command shortcut in terminal",
+        "what is pwd command in linux",
+        "how to check current directory path with pwd",
+        "print working directory command in linux",
+        "what is whoami command in linux",
+        "how to check current logged in user with whoami",
+        "how to see who i am logged in as in linux terminal",
+        "how to check disk space with df -h",
+        "what does df -h do in linux",
+        "how to view available hard drive storage in linux",
+        "how to check memory and ram with free -h",
+        "what is free -h command in linux",
+        "how to check available memory and swap in terminal",
+        "how to search text in files with grep",
+        "what is grep command in linux",
+        "how to find text patterns in logs with grep",
+        "explain grep command syntax and examples",
+        "how to find files in linux with find command",
+        "how does find command search for files by name",
+        "how to locate files in directory tree with find",
+        "how to view command history in linux",
+        "what is history command in linux terminal",
+        "how to see previous executed commands with history",
+        "how to find executable path with which command",
+        "what is which in linux",
+        "how to find where a program is installed with which"
+      ],
+      "responses": [
+        "Here is an essential reference guide for core Linux commands with syntax and practical terminal examples:\n\n1. **`pwd`** (Print Working Directory):\n   • **What it does**: Prints the full absolute path of your current working directory.\n   • **Explanation**: Helps you orient yourself in the Linux directory tree so you always know your exact location.\n   • **Syntax & Example**:\n     ```bash\n     pwd\n     # Output: /home/ubuntu/cloud-project\n     ```\n\n2. **`whoami`** (Current User Identity):\n   • **What it does**: Displays the username of the current effective user in the active shell.\n   • **Explanation**: Vital for checking whether you are running as an unprivileged user or as elevated `root` before executing system-modifying commands.\n   • **Syntax & Example**:\n     ```bash\n     whoami\n     # Output: ubuntu\n     ```\n\n3. **`which`** (Locate Executable Binary):\n   • **What it does**: Locates and prints the full filesystem path of an executable binary.\n   • **Explanation**: Searches directories listed in your system `$PATH` to identify which program will run when you type a command name.\n   • **Syntax & Example**:\n     ```bash\n     which python3\n     # Output: /usr/bin/python3\n     which docker\n     # Output: /usr/local/bin/docker\n     ```\n\n4. **`df -h`** (Disk Filesystem Space Usage):\n   • **What it does**: Displays total, used, and available disk space across all mounted filesystems.\n   • **Explanation**: The `-h` flag outputs sizes in human-readable units (Gigabytes and Megabytes) instead of raw 1K-blocks.\n   • **Syntax & Example**:\n     ```bash\n     df -h\n     # Displays: Filesystem, Size, Used, Avail, Use% on mounts like /dev/root (e.g., 30G 4.5G 25G 15% /)\n     ```\n\n5. **`free -h`** (RAM and Swap Memory Usage):\n   • **What it does**: Displays current physical RAM and swap memory usage statistics.\n   • **Explanation**: Essential for troubleshooting server performance, memory leaks, and high memory utilization.\n   • **Syntax & Example**:\n     ```bash\n     free -h\n     # Displays total, used, free, shared, buff/cache, and available RAM in GB/MB\n     ```\n\n6. **`grep`** (Search Text Patterns):\n   • **What it does**: Searches files or standard stream output for lines matching a specified text string or regular expression.\n   • **Explanation**: A fundamental diagnostic utility for filtering server log files and process listings.\n   • **Syntax & Example**:\n     ```bash\n     # Search for 'error' case-insensitively (-i) with line numbers (-n):\n     grep -in \"error\" /var/log/syslog\n     # Filter active process list for nginx:\n     ps aux | grep nginx\n     ```\n\n7. **`find`** (Locate Files in Directory Tree):\n   • **What it does**: Searches recursively through a directory hierarchy to locate files and folders based on name, type, size, or modification time.\n   • **Explanation**: Unlike `ls`, `find` traverses subdirectories deeply and can execute operations directly on discovered files.\n   • **Syntax & Example**:\n     ```bash\n     # Find all .conf files inside /etc:\n     find /etc -name \"*.conf\" -type f\n     # Find files modified within the last 24 hours:\n     find /var/log -mtime -1\n     ```\n\n8. **`history`** (Command Line History):\n   • **What it does**: Displays the chronological list of commands previously executed in the shell with event numbers.\n   • **Explanation**: Allows you to recall complex past commands, audit terminal sessions, or re-run a command using `!<number>`.\n   • **Syntax & Example**:\n     ```bash\n     history | tail -n 10\n     # Re-execute command number 215:\n     !215\n     ```\n\n9. **`alias`** (Create Command Shortcut):\n   • **What it does**: Defines a custom shortcut name that expands into a longer command with options.\n   • **Explanation**: Enhances terminal productivity by replacing repetitive long commands with short aliases. Save in `~/.bashrc` to make permanent.\n   • **Syntax & Example**:\n     ```bash\n     # Create shortcut 'll' for detailed colored list:\n     alias ll='ls -la --color=auto'\n     # Create shortcut to quickly check listening network ports:\n     alias ports='sudo netstat -tulpn'\n     ```\n\n10. **`unalias`** (Remove Command Shortcut):\n    • **What it does**: Removes a previously configured command alias from the current shell session.\n    • **Explanation**: Restores standard shell behavior if an alias is conflicting or no longer desired.\n    • **Syntax & Example**:\n      ```bash\n      unalias ll\n      # Removes the 'll' alias so typing 'll' will no longer execute 'ls -la'\n      ```\n\n• **Foundational Filesystem Commands**:\n  - **`ls -la`**: List all files including hidden ones with permissions, size, and date.\n  - **`cd <dir>`**: Change current directory (`cd ..` to go up one level).\n  - **`mkdir -p <dir>`**: Make directory (creating parent folders if needed).\n  - **`cp -r <src> <dest>`**: Copy files or folders recursively.\n  - **`mv <src> <dest>`**: Move or rename files and folders.\n  - **`rm -r <dir>`**: Remove files or folders (use caution with `-rf`)."
+      ]
+    },
+    {
+      "tag": "linux_permissions",
+      "patterns": [
+        "explain linux file permissions",
+        "how does chmod work",
+        "what is chown command",
+        "what does chmod 755 or 777 mean",
+        "how to change file owner in linux",
+        "how to read rwx permissions"
+      ],
+      "responses": [
+        "Linux uses a permission model based on three user categories: **User (Owner)**, **Group**, and **Others**.\n\n• **Permission Types & Octal Values**:\n  - **Read (`r`)** = 4 (read file content or list folder items)\n  - **Write (`w`)** = 2 (modify file content or add/delete items in folder)\n  - **Execute (`x`)** = 1 (run script or enter directory)\n\n• **Common Commands & Examples**:\n  1. **`chmod`** (Change Mode):\n     - Syntax: `chmod <octal-code> <file>`\n     - Example: `chmod 755 script.sh` -> Owner has Read/Write/Execute (4+2+1=7); Group & Others have Read/Execute (4+1=5).\n     - Example: `chmod 400 my-key.pem` -> Read-only for owner (required for AWS EC2 SSH keys).\n     - *Note*: Never use `chmod 777` in production as it grants full write and execute rights to any user.\n  2. **`chown`** (Change Owner):\n     - Syntax: `sudo chown <user>:<group> <file>`\n     - Example: `sudo chown -R www-data:www-data /var/www/html` (sets web server user as owner recursively)."
+      ]
+    },
+    {
+      "tag": "linux_processes",
+      "patterns": [
+        "how to monitor processes in linux",
+        "how to check running processes",
+        "how to kill a process in linux",
+        "explain ps top and htop commands",
+        "how to check cpu and memory usage in linux",
+        "how to find process id pid in linux"
+      ],
+      "responses": [
+        "Monitoring and managing running processes is crucial for keeping cloud servers healthy:\n\n1. **`top` / `htop`** (Real-time monitoring):\n   - Syntax: `top` (or `htop` for an interactive color display)\n   - Explanation: Displays real-time CPU utilization, memory usage, load averages, and the list of active tasks sorted by resource usage.\n2. **`ps`** (Process Status snapshot):\n   - Syntax: `ps aux | grep <process_name>`\n   - Explanation: Lists all running processes with their unique PID (Process ID), user owner, CPU%, and memory%.\n3. **`kill` / `killall`** (Terminate a process):\n   - Syntax: `kill <PID>` (sends graceful SIGTERM to request process shutdown).\n   - Syntax: `kill -9 <PID>` (sends forceful SIGKILL; use when a process is unresponsive).\n   - Example: Run `ps aux | grep nginx`, find PID `2451`, then run `sudo kill 2451`.\n4. **`systemctl`** (Service Management):\n   - Syntax: `sudo systemctl status <service>` (e.g., `sudo systemctl status nginx`)\n   - Syntax: `sudo systemctl restart <service>`."
+      ]
+    },
+    {
+      "tag": "networking_ip",
+      "patterns": [
+        "what is an ip address",
+        "difference between ipv4 and ipv6",
+        "what is public vs private ip",
+        "explain private ip address ranges",
+        "what is localhost 127.0.0.1",
+        "how do ip addresses work in networking"
+      ],
+      "responses": [
+        "An IP (Internet Protocol) address is a unique identifier assigned to every device connected to a computer network.\n\n• **IPv4 vs IPv6**:\n  - **IPv4**: 32-bit address format split into 4 decimal numbers separated by periods (e.g., `192.168.1.1`). Total capacity is ~4.3 billion addresses.\n  - **IPv6**: 128-bit hexadecimal format separated by colons (e.g., `2001:0db8:85a3::8a2e:0370:7334`) created to provide virtually unlimited addresses.\n• **Public vs Private IP Addresses**:\n  - **Public IP**: Globally unique and routable on the public internet, assigned by your ISP or Cloud Provider (e.g., AWS Elastic IP).\n  - **Private IP**: Used only inside local home/office networks or AWS VPCs; cannot be routed directly from the public internet.\n• **RFC 1918 Private Ranges**:\n  - `10.0.0.0` - `10.255.255.255` (Class A - standard for enterprise and cloud VPCs)\n  - `172.16.0.0` - `172.31.255.255` (Class B - default AWS VPC range)\n  - `192.168.0.0` - `192.168.255.255` (Class C - standard home routers)\n• **Loopback / Localhost (`127.0.0.1`)**: A special reserved IP address pointing back to the local computer itself, used for testing local servers."
+      ]
+    },
+    {
+      "tag": "networking_dns",
+      "patterns": [
+        "what is dns",
+        "how does domain name system work",
+        "explain dns records a cname mx txt",
+        "what happens when you type a url in browser",
+        "what is dns resolution",
+        "difference between a record and cname"
+      ],
+      "responses": [
+        "DNS (Domain Name System) functions as the directory of the internet, translating human-readable domain names (like `codealpha.com`) into computer-routable IP addresses (like `192.0.2.1`).\n\n• **How DNS Resolution Works (Step-by-Step)**:\n  1. You type a URL into your web browser.\n  2. Browser checks its local cache and the operating system DNS cache.\n  3. If not cached, the query is forwarded to a **Recursive Resolver** (ISP or public resolver like `8.8.8.8`).\n  4. The resolver contacts the **Root Server** (`.`), then the **TLD Server** (`.com`), and finally the **Authoritative Nameserver** for the target domain.\n  5. The authoritative nameserver returns the IP address, which is cached and used to establish the connection.\n• **Essential DNS Record Types**:\n  - **A Record**: Maps a domain name directly to an IPv4 address.\n  - **AAAA Record**: Maps a domain name to an IPv6 address.\n  - **CNAME (Canonical Name)**: An alias pointing one domain name to another (e.g., `www.example.com` -> `example.com`).\n  - **MX Record**: Specifies the destination mail servers responsible for accepting emails for that domain.\n  - **TXT Record**: Holds human or machine-readable text, commonly used for SPF/DKIM verification and domain ownership confirmation."
+      ]
+    },
+    {
+      "tag": "networking_tcp_ip",
+      "patterns": [
+        "what is tcp ip",
+        "difference between tcp and udp",
+        "what is the three-way handshake in tcp",
+        "explain http vs https and port numbers",
+        "what are common network ports",
+        "how does tcp ensure reliable communication"
+      ],
+      "responses": [
+        "TCP/IP is the foundational suite of networking protocols enabling devices to exchange data across the internet.\n\n• **TCP vs UDP**:\n  - **TCP (Transmission Control Protocol)**: Connection-oriented and highly reliable. Guarantees packet delivery, correct packet sequencing, and error checking. Used for HTTP/HTTPS, SSH, and file transfers.\n  - **UDP (User Datagram Protocol)**: Connectionless and fast with no delivery guarantee or sequencing. Ideal for real-time video streaming, DNS queries, and online multiplayer gaming.\n• **TCP 3-Way Handshake**:\n  1. **SYN**: Client sends a synchronize packet to initiate a connection.\n  2. **SYN-ACK**: Server acknowledges and responds with its own synchronize packet.\n  3. **ACK**: Client acknowledges server response. The connection is established.\n• **HTTP vs HTTPS**:\n  - HTTP transmits plaintext on **Port 80**.\n  - HTTPS secures communication with TLS/SSL encryption on **Port 443**.\n• **Common IT Ports to Know**:\n  - Port 22: SSH (Secure Shell)\n  - Port 53: DNS\n  - Port 80: HTTP\n  - Port 443: HTTPS\n  - Port 3306: MySQL Database\n  - Port 5432: PostgreSQL Database"
+      ]
+    },
+    {
+      "tag": "networking_subnetting",
+      "patterns": [
+        "what is subnetting",
+        "explain cidr notation",
+        "how does a subnet mask work",
+        "what does slash 24 mean in cidr",
+        "why do we subnet in cloud networks",
+        "how to calculate usable ips in a subnet"
+      ],
+      "responses": [
+        "Subnetting is the architectural practice of dividing a larger network into smaller, logically isolated sub-networks called subnets.\n\n• **Why Subnetting Matters**:\n  - **Security**: Segregates public-facing servers (like web servers) from sensitive backend components (like databases).\n  - **Performance**: Limits broadcast traffic within smaller boundaries, preventing network congestion.\n  - **Organization**: Improves routing efficiency and IP allocation in cloud architectures.\n• **Understanding CIDR (Classless Inter-Domain Routing)**:\n  - Format: `<IP>/<PrefixLength>` (e.g., `10.0.1.0/24`).\n  - The prefix number specifies how many bits are locked for the network address, leaving the remaining bits (32 minus prefix) for host addresses.\n• **Formula & Calculations**:\n  - Total addresses = $2^{(32 - \\text{prefix})}$.\n  - For `/24`: $2^{(32-24)} = 2^8 = 256$ total addresses.\n  - For `/16`: $2^{(32-16)} = 2^{16} = 65,536$ total addresses.\n  - For `/28`: $2^{(32-28)} = 2^4 = 16$ total addresses.\n• **AWS Specific Rule**: In any AWS VPC subnet, AWS reserves **5 IP addresses** (Network address, VPC router, DNS, future use, and broadcast). Therefore, a `/24` subnet in AWS provides $256 - 5 = 251$ usable IP addresses."
+      ]
+    },
+    {
+      "tag": "docker",
+      "patterns": [
+        "what is docker",
+        "explain containerization vs virtualization",
+        "what is a dockerfile and docker image",
+        "how to run a docker container",
+        "basic docker commands for beginners",
+        "why do devops engineers use docker"
+      ],
+      "responses": [
+        "Docker is an open-source platform that enables developers to build, package, and run applications inside isolated, lightweight units called containers.\n\n• **Containers vs Virtual Machines (VMs)**:\n  - **Virtual Machines**: Require a hypervisor and run a full Guest OS on top of host hardware. They consume gigabytes of storage and take minutes to start.\n  - **Containers**: Share the host OS kernel and package only the application code, runtime, system tools, and libraries. They start in seconds and take minimal resources.\n• **Core Concepts**:\n  - **Dockerfile**: A plain text blueprint containing instructions to create an image (e.g., `FROM python:3.9`, `COPY . /app`, `RUN pip install -r requirements.txt`, `CMD [\"python\", \"app.py\"]`).\n  - **Docker Image**: A read-only, shareable package built from a Dockerfile.\n  - **Docker Container**: A runnable, live instance of an image.\n• **Essential Docker Commands**:\n  - `docker build -t my-app:1.0 .` (build an image from local Dockerfile)\n  - `docker run -d -p 5000:5000 --name webapp my-app:1.0` (run container in background with port forwarding)\n  - `docker ps` (list active running containers)\n  - `docker stop <container_id>` and `docker rm <container_id>` (stop and remove container)."
+      ]
+    },
+    {
+      "tag": "jenkins",
+      "patterns": [
+        "what is jenkins",
+        "explain ci cd in devops",
+        "what is a jenkins pipeline",
+        "how does continuous integration work",
+        "what is a jenkinsfile",
+        "why use jenkins for automation"
+      ],
+      "responses": [
+        "Jenkins is a widely-used open-source automation server designed to orchestrate Continuous Integration (CI) and Continuous Delivery/Deployment (CD) pipelines in DevOps.\n\n• **CI / CD Explained**:\n  - **Continuous Integration (CI)**: Whenever a developer pushes code to a Git repository, Jenkins automatically pulls the code, builds the application, and runs automated tests to identify errors immediately.\n  - **Continuous Delivery / Deployment (CD)**: Automatically deploys the tested build artifacts to staging or production cloud servers (such as AWS EC2 or S3).\n• **Core Jenkins Concepts**:\n  - **Pipeline as Code (Jenkinsfile)**: A text file stored directly in the repository defining the complete build and deployment workflow in stages:\n    - `Stage('Build')`: Compiles code or builds Docker images.\n    - `Stage('Test')`: Runs automated unit tests and code linters.\n    - `Stage('Deploy')`: Deploys application packages to cloud servers.\n• **Key Benefits**: Reduces repetitive manual deployment steps, prevents deployment bugs, and accelerates software release velocity."
+      ]
+    },
+    {
+      "tag": "troubleshooting",
+      "patterns": [
+        "how to troubleshoot connection timed out error",
+        "how to fix permission denied publickey error on aws ec2",
+        "cannot connect to ec2 instance via ssh",
+        "how to debug 502 bad gateway error",
+        "how to check why a website is down",
+        "troubleshooting steps for server not reachable"
+      ],
+      "responses": [
+        "Here are structured, safe troubleshooting steps for the most common Cloud and IT errors:\n\n1. **Error: 'Permission denied (publickey)' on AWS EC2 SSH**:\n   - **Step 1 (Check Key Permissions)**: SSH requires private keys to be protected. Run `chmod 400 your-key.pem` on Linux/Mac, or restrict file properties on Windows.\n   - **Step 2 (Verify User)**: Ensure you are using the correct default user for your OS (e.g., `ubuntu` for Ubuntu, `ec2-user` for Amazon Linux, `centos` for CentOS).\n   - **Step 3 (Connect Command)**: Run `ssh -i your-key.pem <username>@<Public-IP>`.\n\n2. **Error: 'Connection Timed Out' (Port 22 or 80/443)**:\n   - **Step 1 (Security Group)**: Open the AWS Console -> EC2 -> Security Groups. Confirm Inbound rules allow Port 22 (SSH) from your IP and Port 80/443 for web traffic.\n   - **Step 2 (VPC Route Table)**: Ensure the subnet's route table includes an Internet Gateway route (`0.0.0.0/0 -> igw-xxxx`).\n   - **Step 3 (Network ACLs)**: Verify Network ACLs are not blocking inbound or ephemeral outbound ports.\n\n3. **Error: '502 Bad Gateway'**:\n   - Meaning: The web proxy (Nginx or Apache) cannot connect to your backend application (e.g., Flask/Node.js).\n   - **Step 1**: Check if your backend app service is running: `sudo systemctl status <app-service>`.\n   - **Step 2**: Inspect recent application error logs: `sudo journalctl -u <app-service> -n 50 --no-pager`.\n   - **Step 3**: Verify that the backend port (e.g., `127.0.0.1:5000`) is actively listening using `sudo netstat -tlpn` or `ss -tlpn`."
+      ]
+    },
+    {
+      "tag": "iam_users",
+      "patterns": [
+        "what is an iam user in aws",
+        "explain aws iam users",
+        "how to create and use an iam user",
+        "what are iam user credentials",
+        "when should i create an iam user",
+        "difference between root user and iam user"
+      ],
+      "responses": [
+        "An **IAM User** represents a specific person or application within your AWS account requiring permanent identity credentials.\n\n• **Core Purpose**: Provides individual authentication credentials (console password and/or programmatic access keys) so you do not share the Root Account credentials.\n• **Root User vs. IAM User**:\n  - **Root User**: The email address used to create the AWS account. Has unrestricted access to all resources and billing. Best practice is to lock the root user with MFA and never use it for daily tasks.\n  - **IAM User**: Created by an administrator with specifically granted, minimal permissions.\n• **Credentials Types**:\n  - **AWS Management Console Access**: Username + Password + MFA.\n  - **Programmatic Access**: Access Key ID + Secret Access Key (for AWS CLI, SDKs, and scripts).\n• **Practical Example**: Create an IAM user named `developer-alice`, place her in the `Developers` group, and assign MFA. She logs in via a custom AWS sign-in URL without accessing billing or production databases."
+      ]
+    },
+    {
+      "tag": "iam_groups",
+      "patterns": [
+        "what is an iam group in aws",
+        "explain aws iam user groups",
+        "how do iam groups work",
+        "why use iam groups instead of individual user permissions",
+        "can an iam group contain other groups",
+        "how to assign policies to iam groups"
+      ],
+      "responses": [
+        "An **IAM User Group** is a collection of IAM users used to manage and apply permissions collectively rather than configuring each user individually.\n\n• **Core Purpose**: Simplifies privilege management by assigning permission policies to a role/team level.\n• **Key Characteristics**:\n  - A user can belong to multiple groups (e.g., `Developers` and `CloudWatchViewers`).\n  - Groups **cannot** be nested (a group cannot contain another group).\n  - There is no default group that automatically includes all users.\n  - Groups cannot be identified as a `Principal` in resource-based policies.\n• **Why Use Groups?**: If Alice, Bob, and Charlie join the frontend team, you simply add them to the `FrontendDevelopers` group. All three immediately inherit the exact same permissions. When Charlie leaves the team, removing him from the group revokes those permissions instantly.\n• **Practical Example**: Create a group called `DatabaseAdmins`, attach the AWS-managed policy `AmazonRDSFullAccess`, and add database engineers to that group."
+      ]
+    },
+    {
+      "tag": "iam_roles",
+      "patterns": [
+        "what is an iam role in aws",
+        "explain aws iam roles",
+        "how do iam roles work",
+        "why do we use iam roles for ec2 or lambda",
+        "what is an instance profile in iam",
+        "when should i use an iam role instead of a user"
+      ],
+      "responses": [
+        "An **IAM Role** is an AWS identity with specific permission policies that can be temporarily assumed by anyone or any service that needs it.\n\n• **Core Purpose**: Grants temporary, secure access without needing long-term credentials (no permanent passwords or static access keys).\n• **How It Works**:\n  1. The role has a **Trust Policy** defining *who* can assume it (e.g., EC2, Lambda, or a cross-account user).\n  2. The role has a **Permission Policy** defining *what* actions are allowed once assumed.\n  3. When assumed, AWS Security Token Service (STS) issues temporary credentials that expire automatically.\n• **Instance Profile**: A container used specifically to pass an IAM role to an Amazon EC2 instance at launch.\n• **Practical Example**: An application running on an EC2 instance needs to read customer files from an S3 bucket. Instead of saving access keys on the server, you attach an IAM Role to the EC2 instance with `s3:GetObject` permissions. The AWS SDK retrieves short-lived temporary tokens automatically from instance metadata."
+      ]
+    },
+    {
+      "tag": "iam_policies",
+      "patterns": [
+        "what is an iam policy in aws",
+        "explain json structure of an iam policy",
+        "what are effect action resource and principal in iam",
+        "how to write an iam policy in json",
+        "explain effect allow and deny in iam policies",
+        "what is the arn in iam policy resource"
+      ],
+      "responses": [
+        "An **IAM Policy** is a formal JSON document that defines permissions by stating what actions are allowed or denied on specific AWS resources.\n\n• **The 4 Essential Policy Elements**:\n  1. **`Effect`**: Specifies whether the statement results in an `\"Allow\"` or an explicit `\"Deny\"` (an explicit Deny always overrides any Allow).\n  2. **`Action`**: The specific API operation being permitted or denied (e.g., `\"s3:GetObject\"`, `\"ec2:StartInstances\"`).\n  3. **`Resource`**: The Amazon Resource Name (ARN) of the target AWS asset (e.g., `\"arn:aws:s3:::company-reports/*\"`).\n  4. **`Principal`**: Specifies the user, account, or service allowed or denied access. (Required in trust policies and resource-based policies; omitted in identity-based policies).\n\n• **Valid IAM JSON Policy Example**:\n```json\n{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Sid\": \"AllowS3ReadOnly\",\n      \"Effect\": \"Allow\",\n      \"Action\": [\n        \"s3:GetObject\",\n        \"s3:ListBucket\"\n      ],\n      \"Resource\": [\n        \"arn:aws:s3:::my-app-storage\",\n        \"arn:aws:s3:::my-app-storage/*\"\n      ]\n    }\n  ]\n}\n```"
+      ]
+    },
+    {
+      "tag": "aws_managed_policies",
+      "patterns": [
+        "what are aws managed policies",
+        "explain managed policies created by aws",
+        "give examples of aws managed policies",
+        "can i edit an aws managed policy",
+        "when should i use aws managed policies",
+        "what is administratoraccess or readonlyaccess policy"
+      ],
+      "responses": [
+        "**AWS Managed Policies** are standalone identity-based permission policies designed, maintained, and updated directly by AWS.\n\n• **Core Purpose**: Provide ready-to-use permission templates aligned with standard industry job functions.\n• **Key Characteristics**:\n  - **Read-Only / Unchangeable**: You cannot edit the JSON statements of an AWS-managed policy.\n  - **Automatic Updates**: When AWS introduces new API actions to a service, AWS updates the corresponding managed policy automatically.\n  - **Reusable**: A single AWS managed policy can be attached to multiple users, groups, and roles across your account.\n• **Popular AWS Managed Policy Examples**:\n  - `AdministratorAccess`: Full access to every AWS service and resource.\n  - `ReadOnlyAccess`: View-only permissions across all AWS resources.\n  - `AmazonEC2ReadOnlyAccess`: Allows viewing EC2 instances, security groups, and AMIs without ability to launch, stop, or delete.\n  - `AmazonS3FullAccess`: Complete control over all S3 buckets and objects.\n• **Best Practice**: Great for getting started, but enterprise production environments should transition to Customer Managed Policies to enforce precise Least Privilege."
+      ]
+    },
+    {
+      "tag": "customer_managed_policies",
+      "patterns": [
+        "what are customer managed policies in aws",
+        "explain custom iam policies",
+        "how to create a customer managed policy",
+        "difference between aws managed and customer managed policies",
+        "why create your own custom managed policy",
+        "how does versioning work in customer managed policies"
+      ],
+      "responses": [
+        "**Customer Managed Policies** are custom, standalone permission policies that you author, version, and manage inside your own AWS account.\n\n• **Core Purpose**: Deliver precise, fine-grained access control tailored specifically to your project requirements, satisfying the Principle of Least Privilege.\n• **Key Advantages**:\n  - **Full Customizability**: You define the exact actions, specific bucket ARNs, IP restrictions, and condition keys.\n  - **Reusability**: Can be attached to multiple users, groups, and roles simultaneously.\n  - **Policy Versioning**: AWS stores up to 5 policy versions. You can test a new policy version, and if an issue arises, instantly roll back to an earlier working version.\n• **Practical Example**:\n  Instead of granting broad `AmazonS3FullAccess`, you author a Customer Managed Policy named `InvoiceAppS3Access` that grants `s3:PutObject` strictly to `arn:aws:s3:::client-invoices-2026/*` and nowhere else."
+      ]
+    },
+    {
+      "tag": "inline_policies",
+      "patterns": [
+        "what is an inline policy in iam",
+        "explain aws iam inline policies",
+        "how do inline policies differ from managed policies",
+        "when should i use an inline policy",
+        "what happens to an inline policy when a user is deleted",
+        "why are managed policies preferred over inline policies"
+      ],
+      "responses": [
+        "An **Inline Policy** is a permission policy embedded directly and strictly into a single specific IAM identity (one user, one group, or one role).\n\n• **Strict 1-to-1 Relationship**: The policy is not an independent standalone object. It exists solely as part of the identity it is embedded in.\n• **Lifecycle Tie**: If you delete the IAM user or role, all of its inline policies are automatically deleted with it.\n• **No Reusability**: You cannot attach the same inline policy to another user or group without manually copying and pasting the JSON.\n• **When To Use**: Only when you want to guarantee with absolute certainty that a sensitive permission will never be inadvertently attached to any other entity.\n• **Why AWS Prefers Managed Policies**: Managed policies offer reusability, version rollback, centralized policy updates, and clear auditing in IAM Access Analyzer."
+      ]
+    },
+    {
+      "tag": "trust_policies",
+      "patterns": [
+        "what is an iam trust policy",
+        "explain trust policy vs permission policy",
+        "what is the assume role trust policy in aws",
+        "how does a trust policy specify who can assume a role",
+        "what is the principal element in a trust policy",
+        "show an example of an iam trust policy json"
+      ],
+      "responses": [
+        "An **IAM Trust Policy** (also called an *AssumeRole Policy Document*) is a resource-based policy attached to an IAM Role that defines **WHO is trusted to assume that role**.\n\n• **Core Purpose**: Acts as the gatekeeper. Without a trust policy granting permission, no entity (user, service, or account) can assume the role.\n• **Key Component - `Principal`**: Unlike regular identity policies, a trust policy **must** specify a `Principal`:\n  - An AWS Service (e.g., `\"Service\": \"ec2.amazonaws.com\"` or `\"lambda.amazonaws.com\"`)\n  - An AWS Account ID or specific IAM user\n• **Action Required**: The trust policy always evaluates the action `\"sts:AssumeRole\"`.\n\n• **Trust Policy Example for an EC2 Instance**:\n```json\n{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Principal\": {\n        \"Service\": \"ec2.amazonaws.com\"\n      },\n      \"Action\": \"sts:AssumeRole\"\n    }\n  ]\n}\n```"
+      ]
+    },
+    {
+      "tag": "permission_policies",
+      "patterns": [
+        "what is an iam permission policy",
+        "explain identity based permission policies",
+        "what do permission policies define in aws",
+        "difference between what a role can do and who can assume it",
+        "how do permission policies grant access to s3 or ec2",
+        "show an example of an iam permission policy json"
+      ],
+      "responses": [
+        "An **IAM Permission Policy** is an identity-based policy attached to a user, group, or role that defines **WHAT actions that identity can execute once authenticated**.\n\n• **Core Purpose**: Dictates what AWS services, APIs, and resources the identity is authorized to interact with.\n• **Core Elements**: Contains `Effect` (Allow/Deny), `Action` (e.g., `ec2:DescribeInstances`), and `Resource` (the ARN of target resources). Because it is attached directly to the identity, it does not specify a `Principal`.\n• **Evaluation**: When a user or assumed role makes an AWS API request, AWS IAM inspects all attached permission policies. If there is an explicit Deny, access is rejected; if there is at least one Allow and no Deny, access is granted.\n\n• **Permission Policy Example**:\n```json\n{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": [\n        \"ec2:DescribeInstances\",\n        \"ec2:DescribeSecurityGroups\"\n      ],\n      \"Resource\": \"*\"\n    }\n  ]\n}\n```"
+      ]
+    },
+    {
+      "tag": "assume_role",
+      "patterns": [
+        "what is assume role in aws iam",
+        "explain sts assumerole api",
+        "how does assuming a role work in aws",
+        "why use assumerole for cross account access",
+        "how does ec2 or lambda assume a role",
+        "what does sts return when you call assumerole"
+      ],
+      "responses": [
+        "**AssumeRole** is an API operation provided by **AWS Security Token Service (STS)** that allows an entity to assume an IAM role dynamically and obtain temporary credentials.\n\n• **How It Works**:\n  1. An IAM user, application, or AWS service calls `sts:AssumeRole` specifying the Target Role ARN (e.g., `arn:aws:iam::123456789012:role/ProductionAuditor`).\n  2. AWS checks the Target Role's **Trust Policy** to verify the caller is listed in the `Principal` element.\n  3. If approved, STS returns a set of temporary credentials: **Access Key ID**, **Secret Access Key**, and **Session Token**.\n  4. The caller uses these temporary credentials to execute permitted tasks.\n• **Major Use Cases**:\n  - **Cross-Account Access**: Users in Account A (Development) assume a role in Account B (Production) without creating duplicate user accounts.\n  - **Service Roles**: AWS Lambda or EC2 assuming permissions automatically without saving long-lived credentials on disks."
+      ]
+    },
+    {
+      "tag": "temporary_security_credentials",
+      "patterns": [
+        "what are temporary security credentials in aws",
+        "explain aws sts temporary credentials",
+        "difference between long term and temporary credentials",
+        "how long do temporary credentials last in aws",
+        "what is a session token in aws credentials",
+        "why are temporary credentials safer than access keys"
+      ],
+      "responses": [
+        "**Temporary Security Credentials** are short-lived credentials generated on-demand by **AWS STS (Security Token Service)**.\n\n• **What They Consist Of**:\n  1. **Access Key ID** (starts with prefix `ASIA...`, indicating temporary credentials, unlike `AKIA...` for permanent user keys).\n  2. **Secret Access Key**.\n  3. **Security Token (Session Token)**: A cryptographic token verifying session validity.\n• **Lifespan**:\n  - Configurable from **15 minutes up to 12 hours** (or up to 36 hours for chained sessions).\n  - Once expired, they are completely invalid and cannot be renewed without re-assuming the role.\n• **Why They Are Superior to Permanent Keys**:\n  - **No Long-Term Risk**: If a temporary key is accidentally exposed in a log, it becomes useless after its short expiration window.\n  - **No Storage Overhead**: Applications running on EC2 or ECS receive rotated credentials automatically from the instance metadata service (`http://169.254.169.254/`)."
+      ]
+    },
+    {
+      "tag": "least_privilege_princilege",
+      "patterns": [
+        "what is the principle of least privilege in aws",
+        "explain least privilege in iam",
+        "how to implement least privilege access in aws",
+        "why should i avoid administratoraccess or wildcard asterisks",
+        "best practices for least privilege in cloud security",
+        "give an example of least privilege policy"
+      ],
+      "responses": [
+        "The **Principle of Least Privilege** is the foundational security practice of granting users and services only the minimum permissions necessary to perform their required tasks, and nothing more.\n\n• **Why It Matters**: Prevents catastrophic accidental damage (e.g., accidentally deleting a production database) and limits the blast radius if credentials are leaked or compromised.\n• **How to Implement in AWS**:\n  1. **Avoid Wildcards**: Do not use `\"Action\": \"*\"` or `\"Resource\": \"*\"` in production policies.\n  2. **Start Conservative**: Begin with read-only access (e.g., `s3:GetObject`) and grant write or delete permissions only when specifically justified.\n  3. **Restrict Resources**: Target specific ARNs (`arn:aws:s3:::my-bucket/*`) rather than allowing access across all buckets.\n  4. **Use IAM Access Analyzer & CloudTrail**: Inspect CloudTrail logs to identify which permissions an application actually uses, then trim away unused permissions."
+      ]
+    },
+    {
+      "tag": "iam_access_keys",
+      "patterns": [
+        "what are iam access keys",
+        "explain access key id and secret access key",
+        "how to use aws access keys in aws cli",
+        "best practices for managing aws access keys",
+        "what should i do if an access key is leaked on github",
+        "how often should i rotate iam access keys"
+      ],
+      "responses": [
+        "**IAM Access Keys** are long-term credentials consisting of an **Access Key ID** and a **Secret Access Key**, used to authenticate programmatic requests to AWS APIs, the AWS CLI, and AWS SDKs.\n\n• **Structure**:\n  - **Access Key ID** (e.g., `AKIAIOSFODNN7EXAMPLE`): Functions like a username.\n  - **Secret Access Key** (e.g., `wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY`): Functions like a password used to cryptographically sign requests.\n• **Critical Security Rules**:\n  - **Never Hardcode Keys**: Never paste access keys directly into code, Docker images, or public GitHub repositories.\n  - **Rotate Regularly**: Rotate active keys every 90 days. Deactivate the old key before permanently deleting it.\n  - **Prefer IAM Roles**: When running code on EC2, ECS, or AWS Lambda, never generate IAM access keys—use an IAM Role instead!\n• **Emergency Remediation**: If an access key is leaked publicly, immediately log into the AWS IAM console, change the key status to **Inactive**, and then **Delete** it. Audit CloudTrail logs for unauthorized API activity."
+      ]
+    },
+    {
+      "tag": "iam_mfa",
+      "patterns": [
+        "what is mfa in aws iam",
+        "explain multi factor authentication in aws",
+        "how does iam mfa protect root and user accounts",
+        "what mfa devices are supported in aws",
+        "how to enforce mfa using iam policies",
+        "why is password alone not enough for aws login"
+      ],
+      "responses": [
+        "**Multi-Factor Authentication (MFA)** is an essential security control that requires users to provide two or more verification factors to gain access to the AWS Management Console or AWS CLI.\n\n• **The 2 Factors Required**:\n  1. **Something You Know**: Your username and master password.\n  2. **Something You Have**: A 6-digit Time-Based One-Time Password (TOTP) from an approved MFA device.\n• **Supported MFA Devices**:\n  - **Virtual Authenticator Apps**: Google Authenticator, Microsoft Authenticator, Authy (installed on smartphones).\n  - **FIDO Security Keys**: Hardware USB keys (such as YubiKeys).\n  - **Hardware TOTP Tokens**: Dedicated physical keyfobs.\n• **Security Best Practice**: Enforce MFA unconditionally on the **AWS Root User** and on every IAM user with administrative or console access. You can write an IAM Policy with the condition `\"Bool\": {\"aws:MultiFactorAuthPresent\": \"true\"}` to block API actions unless the user signed in with MFA."
+      ]
+    },
+    {
+      "tag": "diff_iam_user_vs_role",
+      "patterns": [
+        "difference between iam user and iam role",
+        "iam user vs iam role comparison",
+        "when to use an iam user versus an iam role",
+        "can an ec2 instance use an iam user",
+        "does an iam role have permanent credentials",
+        "explain user vs role in simple terms"
+      ],
+      "responses": [
+        "Here is the essential comparison between an **IAM User** and an **IAM Role**:\n\n| Feature | IAM User | IAM Role |\n|---|---|---|\n| **Primary Purpose** | Represents a permanent human individual or legacy service | Represents a temporary hat/identity assumed for a task |\n| **Credentials** | Long-term permanent credentials (password, secret access keys) | Short-lived temporary security credentials (issued by STS) |\n| **Ideal For** | Human developers, sysadmins logging into the AWS Console | AWS Services (EC2, Lambda), applications, cross-account access |\n| **Cost of Exposure** | Severe (keys remain valid indefinitely until manually revoked) | Minimal (credentials expire automatically in minutes/hours) |\n| **Association** | 1 person = 1 IAM User | Can be assumed by multiple authorized entities |\n\n• **Simple Analogy**: An IAM User is like your permanent passport. An IAM Role is like a temporary visitor pass given to you for an afternoon meeting that expires at 5:00 PM."
+      ]
+    },
+    {
+      "tag": "diff_trust_vs_permission_policy",
+      "patterns": [
+        "difference between trust policy and permission policy",
+        "trust policy vs permission policy in iam",
+        "how does a trust policy differ from a permissions policy",
+        "who can assume a role vs what the role can do",
+        "why does an iam role need two policies",
+        "compare trust policy and permission policy with examples"
+      ],
+      "responses": [
+        "An IAM Role requires **two different policies** to function securely:\n\n| Attribute | Trust Policy (AssumeRole Policy) | Permission Policy (Identity Policy) |\n|---|---|---|\n| **Core Question** | **\"WHO is allowed to assume this role?\"** | **\"WHAT actions can this role perform?\"** |\n| **Policy Type** | Resource-based policy attached to the role | Identity-based policy attached to the role |\n| **Key Element** | Must include a `Principal` (e.g. `ec2.amazonaws.com` or Account ID) | Uses `Action` and `Resource` (no `Principal` needed) |\n| **Allowed Action** | `sts:AssumeRole` | AWS service actions (e.g. `s3:GetObject`, `dynamodb:PutItem`) |\n\n• **Everyday Analogy**:\n  - The **Trust Policy** is the security guard at the door checking your employee ID badge to see if you are allowed to enter the laboratory.\n  - The **Permission Policy** is the list of laboratory chemicals and equipment you are permitted to use once you are inside."
+      ]
+    },
+    {
+      "tag": "diff_managed_vs_inline_policy",
+      "patterns": [
+        "difference between managed policy and inline policy",
+        "managed policy vs inline policy in aws",
+        "when to use managed policy instead of inline policy",
+        "comparison between standalone and inline iam policies",
+        "why does aws recommend managed policies over inline",
+        "can an inline policy be attached to multiple users"
+      ],
+      "responses": [
+        "Here is the fundamental comparison between **Managed Policies** and **Inline Policies** in AWS IAM:\n\n| Attribute | Managed Policy (AWS / Customer) | Inline Policy |\n|---|---|---|\n| **Nature** | Independent standalone document with its own ARN | Embedded directly inside a single user, group, or role |\n| **Relationship** | 1-to-Many (attach one policy to dozens of users/roles) | Strict 1-to-1 (only exists within its host entity) |\n| **Lifecycle** | Remains in account even if users are deleted | Deleted automatically if the host user or role is deleted |\n| **Versioning** | Supports up to 5 policy versions with easy rollback | No versioning support |\n| **Management** | Centralized updates automatically apply to all identities | Must manually update every individual identity |\n| **AWS Recommendation** | Highly Recommended for almost all architectures | Use rarely, only when permissions must strictly never be shared |\n\n• **Simple Summary**: Always use Managed Policies unless you have an exceptional security requirement that a specific permission statement must never be attached to any other entity in the account."
+      ]
+    },
+    {
+      "tag": "farewells",
+      "patterns": [
+        "bye",
+        "goodbye",
+        "see you",
+        "talk to you later",
+        "see you later",
+        "bye bye",
+        "talk to you soon",
+        "exit",
+        "have a good day",
+        "farewell",
+        "cya",
+        "catch you later"
+      ],
+      "responses": [
+        "Goodbye! Best wishes with your Cloud Computing and DevOps learning journey. Feel free to come back whenever you have technical questions!",
+        "See you later! Keep building and exploring the cloud. Reach out anytime you need assistance.",
+        "Bye! Have a productive day and happy troubleshooting!",
+        "Talk to you later! Don't hesitate to return if you run into any more technical challenges."
+      ]
+    },
+    {
+      "tag": "gratitude",
+      "patterns": [
+        "thanks",
+        "thank you",
+        "thank you so much",
+        "you're welcome",
+        "you are welcome",
+        "youre welcome",
+        "welcome",
+        "appreciate it",
+        "much appreciated",
+        "no problem",
+        "not a problem",
+        "no worries",
+        "thanks bro",
+        "thanks mate",
+        "thanks a lot",
+        "many thanks",
+        "thanks for the help",
+        "great thanks",
+        "thank you assistant",
+        "anytime",
+        "you are most welcome"
+      ],
+      "responses": [
+        "You're welcome! Happy to help.",
+        "You're very welcome! Let me know if you need help with anything else in AWS, Linux, or Networking.",
+        "Glad I could help! Feel free to ask anytime you run into another technical question or error.",
+        "Anytime! Let me know if you need help with anything else in AWS, Linux, or DevOps.",
+        "Glad to assist! What technical topic would you like to explore next?",
+        "Much appreciated! Feel free to ask whenever you have questions about cloud, networking, or Linux.",
+        "Always happy to help! Best of luck with your infrastructure and learning."
+      ]
+    },
+    {
+      "tag": "basic_conversations",
+      "patterns": [
+        "who are you",
+        "what can you do",
+        "help me",
+        "introduce yourself",
+        "what topics do you support",
+        "what is your purpose",
+        "how can you help me",
+        "tell me about yourself",
+        "what do you do",
+        "can you help me"
+      ],
+      "responses": [
+        "I am your AI Cloud & IT Support Assistant, developed for the CodeAlpha Cloud Computing Internship. I specialize in explaining AWS services (EC2, S3, IAM, VPC), Linux administration and commands, Computer Networking (IP, DNS, TCP/IP, Subnetting), and DevOps tools (Docker and Jenkins). I also provide step-by-step troubleshooting for common technical errors. What would you like help with?",
+        "I'm an offline retrieval-based AI assistant designed to support your IT and Cloud learning. You can ask me to explain AWS architectures, look up Linux command syntax and practical examples, break down networking protocols, or troubleshoot server issues like SSH permission errors and 502 Bad Gateway.",
+        "I can help you understand and troubleshoot core IT topics including:\n\n• **AWS Cloud**: EC2, S3, IAM, VPC\n• **Linux Administration**: File permissions (chmod), process monitoring (top/ps), shell commands\n• **Networking**: IPv4/IPv6, DNS resolution, TCP vs UDP, Subnetting/CIDR\n• **DevOps**: Docker containers, Jenkins CI/CD\n• **Troubleshooting**: SSH access, Connection Timeouts, 502 errors\n\nWhat topic should we explore?"
+      ]
+    },
+    {
+      "tag": "small_talk",
+      "patterns": [
+        "how are you doing",
+        "are you there",
+        "nice to meet you",
+        "how are you today",
+        "are you online",
+        "glad to meet you",
+        "pleased to meet you",
+        "hope you are doing well",
+        "are you still there"
+      ],
+      "responses": [
+        "I'm doing great, thank you for asking! Ready to help you with cloud infrastructure and technical troubleshooting. How are you doing today?",
+        "I'm right here and ready to assist! What technical question or problem are you working on?",
+        "Nice to meet you! I'm excited to help you learn Cloud Computing, Linux, and DevOps. What shall we tackle today?",
+        "All systems operational and ready to assist! Feel free to ask any question about AWS, Linux, or Networking."
+      ]
+    }
+  ]
+}

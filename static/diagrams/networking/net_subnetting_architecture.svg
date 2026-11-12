@@ -1,0 +1,201 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 520" width="100%" height="100%" class="tech-diagram" role="img" aria-label="Subnetting &amp; CIDR Address Space Division">
+  <title>Subnetting &amp; CIDR Address Space Division</title>
+  <desc>Network Bits vs Host Bits, /24 Subdivided into /26 Subnets, and Reserved Addresses</desc>
+  <defs>
+    <!-- Card and Box Drop Shadows -->
+    <filter id="boxShadow" x="-10%" y="-10%" width="125%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="4" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+
+    <!-- Linear Gradients -->
+    <linearGradient id="bgCanvas" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0d1117" />
+      <stop offset="100%" stop-color="#161b22" />
+    </linearGradient>
+    <linearGradient id="panelGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1c212d" />
+      <stop offset="100%" stop-color="#141822" />
+    </linearGradient>
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#242b3d" />
+      <stop offset="100%" stop-color="#191e2b" />
+    </linearGradient>
+    <linearGradient id="accentBlue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3b82f6" />
+      <stop offset="100%" stop-color="#1d4ed8" />
+    </linearGradient>
+    <linearGradient id="accentCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#06b6d4" />
+      <stop offset="100%" stop-color="#0e7490" />
+    </linearGradient>
+    <linearGradient id="accentAmber" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f59e0b" />
+      <stop offset="100%" stop-color="#b45309" />
+    </linearGradient>
+    <linearGradient id="accentGreen" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#047857" />
+    </linearGradient>
+    <linearGradient id="accentPurple" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8b5cf6" />
+      <stop offset="100%" stop-color="#6d28d9" />
+    </linearGradient>
+
+    <!-- Directed Flow Markers -->
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#38bdf8" />
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#34d399" />
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#fbbf24" />
+    </marker>
+    <marker id="arrowPurple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#c084fc" />
+    </marker>
+    <marker id="arrowCyan" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#22d3ee" />
+    </marker>
+  </defs>
+
+  <style>
+    .title-text { font-family: system-ui, -apple-system, sans-serif; font-size: 16px; font-weight: 700; fill: #f8fafc; }
+    .subtitle-text { font-family: system-ui, -apple-system, sans-serif; font-size: 11px; fill: #94a3b8; }
+    .badge-text { font-family: system-ui, -apple-system, sans-serif; font-size: 10px; font-weight: 700; fill: #22d3ee; text-transform: uppercase; letter-spacing: 0.05em; }
+    .box-title { font-family: system-ui, -apple-system, sans-serif; font-size: 13px; font-weight: 600; fill: #f1f5f9; }
+    .box-sub { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 10.5px; fill: #94a3b8; }
+    .box-detail { font-family: system-ui, -apple-system, sans-serif; font-size: 10px; fill: #cbd5e1; }
+    .flow-label { font-family: system-ui, -apple-system, sans-serif; font-size: 10px; font-weight: 600; fill: #38bdf8; }
+    .legend-title { font-family: system-ui, -apple-system, sans-serif; font-size: 11px; font-weight: 700; fill: #e2e8f0; }
+    .legend-desc { font-family: system-ui, -apple-system, sans-serif; font-size: 10px; fill: #94a3b8; }
+    .flow-line { stroke-width: 2; fill: none; }
+  </style>
+
+  <!-- Background Base Canvas -->
+  <rect width="840" height="520" fill="url(#bgCanvas)" rx="14" stroke="#252c3c" stroke-width="1.5" />
+
+  <!-- Top Title Bar -->
+  <g id="headerBanner" transform="translate(24, 20)">
+    <!-- Category Badge -->
+    <rect x="0" y="0" width="130" height="22" rx="11" fill="rgba(6, 182, 212, 0.15)" stroke="#06b6d4" stroke-width="1" />
+    <text x="65" y="15" text-anchor="middle" class="badge-text">Computer Networking</text>
+
+    <!-- Main Title &amp; Subtitle -->
+    <text x="145" y="17" class="title-text">Subnetting &amp; CIDR Address Space Division</text>
+    <text x="145" y="34" class="subtitle-text">Network Bits vs Host Bits, /24 Subdivided into /26 Subnets, and Reserved Addresses</text>
+  </g>
+
+  <!-- Subnetting Visualization Canvas -->
+  <g transform="translate(30, 75)">
+    <!-- CIDR /24 Parent Network Container -->
+    <g transform="translate(0, 0)">
+      <rect width="780" height="70" rx="8" fill="#141c2e" stroke="#3b82f6" stroke-width="1.8" filter="url(#boxShadow)" />
+      <text x="20" y="24" class="box-title" fill="#60a5fa">Parent CIDR Block: <tspan fill="#ffffff">192.168.1.0/24</tspan> (Subnet Mask: 255.255.255.0)</text>
+      <text x="20" y="44" class="box-sub" fill="#93c5fd">Total Addresses: 2^(32 - 24) = 2^8 = <tspan fill="#34d399" font-weight="700">256 IP Addresses</tspan> (Range: 192.168.1.0 &#8594; 192.168.1.255)</text>
+
+      <!-- Binary Bit Breakdown Bar -->
+      <g transform="translate(480, 16)">
+        <rect width="180" height="24" rx="4" fill="#1d4ed8" />
+        <text x="90" y="16" text-anchor="middle" class="box-sub" font-size="10px" fill="#ffffff">24 Network Bits (11111111...)</text>
+        <rect x="185" y="0" width="75" height="24" rx="4" fill="#047857" />
+        <text x="222" y="16" text-anchor="middle" class="box-sub" font-size="10px" fill="#d1fae5">8 Host Bits</text>
+      </g>
+    </g>
+
+    <!-- Subdividing /24 into Four /26 Subnets -->
+    <text x="390" y="100" text-anchor="middle" class="flow-label" fill="#38bdf8">&#8595; Subdividing by borrowing 2 host bits (2^2 = 4 Subnets of 64 IPs each, Mask: 255.255.255.192 /26) &#8595;</text>
+
+    <!-- 4 Subnet Boxes -->
+    <g transform="translate(0, 115)">
+      <!-- Subnet 1 -->
+      <g transform="translate(0, 0)">
+        <rect width="185" height="205" rx="8" fill="#132a22" stroke="#10b981" stroke-width="1.5" filter="url(#boxShadow)" />
+        <rect width="185" height="28" rx="8" fill="#047857" />
+        <text x="92" y="18" text-anchor="middle" class="box-title" font-size="12px" fill="#ffffff">SUBNET #1 (/26)</text>
+
+        <g transform="translate(10, 38)">
+          <text x="0" y="14" class="box-sub" fill="#6ee7b7">192.168.1.0/26</text>
+          <text x="0" y="32" class="box-detail" fill="#cbd5e1">&#8226; Total IPs: <tspan fill="#34d399">64</tspan></text>
+          <text x="0" y="48" class="box-detail" fill="#cbd5e1">&#8226; Usable Hosts: <tspan fill="#34d399">62</tspan></text>
+          <path d="M 0 56 L 165 56" stroke="#047857" stroke-width="1" />
+          <text x="0" y="72" class="box-detail" fill="#94a3b8">Network ID: .0</text>
+          <text x="0" y="88" class="box-detail" fill="#e2e8f0">First Usable: <tspan fill="#4ade80">.1</tspan></text>
+          <text x="0" y="104" class="box-detail" fill="#e2e8f0">Last Usable: <tspan fill="#4ade80">.62</tspan></text>
+          <text x="0" y="120" class="box-detail" fill="#f87171">Broadcast: .63</text>
+          <text x="0" y="142" class="box-sub" font-size="10px" fill="#a7f3d0">Purpose: Web Tier</text>
+        </g>
+      </g>
+
+      <!-- Subnet 2 -->
+      <g transform="translate(198, 0)">
+        <rect width="185" height="205" rx="8" fill="#142138" stroke="#3b82f6" stroke-width="1.5" filter="url(#boxShadow)" />
+        <rect width="185" height="28" rx="8" fill="#1d4ed8" />
+        <text x="92" y="18" text-anchor="middle" class="box-title" font-size="12px" fill="#ffffff">SUBNET #2 (/26)</text>
+
+        <g transform="translate(10, 38)">
+          <text x="0" y="14" class="box-sub" fill="#93c5fd">192.168.1.64/26</text>
+          <text x="0" y="32" class="box-detail" fill="#cbd5e1">&#8226; Total IPs: <tspan fill="#60a5fa">64</tspan></text>
+          <text x="0" y="48" class="box-detail" fill="#cbd5e1">&#8226; Usable Hosts: <tspan fill="#60a5fa">62</tspan></text>
+          <path d="M 0 56 L 165 56" stroke="#1d4ed8" stroke-width="1" />
+          <text x="0" y="72" class="box-detail" fill="#94a3b8">Network ID: .64</text>
+          <text x="0" y="88" class="box-detail" fill="#e2e8f0">First Usable: <tspan fill="#60a5fa">.65</tspan></text>
+          <text x="0" y="104" class="box-detail" fill="#e2e8f0">Last Usable: <tspan fill="#60a5fa">.126</tspan></text>
+          <text x="0" y="120" class="box-detail" fill="#f87171">Broadcast: .127</text>
+          <text x="0" y="142" class="box-sub" font-size="10px" fill="#93c5fd">Purpose: App Tier</text>
+        </g>
+      </g>
+
+      <!-- Subnet 3 -->
+      <g transform="translate(396, 0)">
+        <rect width="185" height="205" rx="8" fill="#2d2218" stroke="#f59e0b" stroke-width="1.5" filter="url(#boxShadow)" />
+        <rect width="185" height="28" rx="8" fill="#b45309" />
+        <text x="92" y="18" text-anchor="middle" class="box-title" font-size="12px" fill="#ffffff">SUBNET #3 (/26)</text>
+
+        <g transform="translate(10, 38)">
+          <text x="0" y="14" class="box-sub" fill="#fde68a">192.168.1.128/26</text>
+          <text x="0" y="32" class="box-detail" fill="#cbd5e1">&#8226; Total IPs: <tspan fill="#fbbf24">64</tspan></text>
+          <text x="0" y="48" class="box-detail" fill="#cbd5e1">&#8226; Usable Hosts: <tspan fill="#fbbf24">62</tspan></text>
+          <path d="M 0 56 L 165 56" stroke="#b45309" stroke-width="1" />
+          <text x="0" y="72" class="box-detail" fill="#94a3b8">Network ID: .128</text>
+          <text x="0" y="88" class="box-detail" fill="#e2e8f0">First Usable: <tspan fill="#fbbf24">.129</tspan></text>
+          <text x="0" y="104" class="box-detail" fill="#e2e8f0">Last Usable: <tspan fill="#fbbf24">.190</tspan></text>
+          <text x="0" y="120" class="box-detail" fill="#f87171">Broadcast: .191</text>
+          <text x="0" y="142" class="box-sub" font-size="10px" fill="#fde68a">Purpose: Database Tier</text>
+        </g>
+      </g>
+
+      <!-- Subnet 4 -->
+      <g transform="translate(595, 0)">
+        <rect width="185" height="205" rx="8" fill="#1e1b2e" stroke="#8b5cf6" stroke-width="1.5" filter="url(#boxShadow)" />
+        <rect width="185" height="28" rx="8" fill="#6d28d9" />
+        <text x="92" y="18" text-anchor="middle" class="box-title" font-size="12px" fill="#ffffff">SUBNET #4 (/26)</text>
+
+        <g transform="translate(10, 38)">
+          <text x="0" y="14" class="box-sub" fill="#e9d5ff">192.168.1.192/26</text>
+          <text x="0" y="32" class="box-detail" fill="#cbd5e1">&#8226; Total IPs: <tspan fill="#c084fc">64</tspan></text>
+          <text x="0" y="48" class="box-detail" fill="#cbd5e1">&#8226; Usable Hosts: <tspan fill="#c084fc">62</tspan></text>
+          <path d="M 0 56 L 165 56" stroke="#6d28d9" stroke-width="1" />
+          <text x="0" y="72" class="box-detail" fill="#94a3b8">Network ID: .192</text>
+          <text x="0" y="88" class="box-detail" fill="#e2e8f0">First Usable: <tspan fill="#c084fc">.193</tspan></text>
+          <text x="0" y="104" class="box-detail" fill="#e2e8f0">Last Usable: <tspan fill="#c084fc">.254</tspan></text>
+          <text x="0" y="120" class="box-detail" fill="#f87171">Broadcast: .255</text>
+          <text x="0" y="142" class="box-sub" font-size="10px" fill="#e9d5ff">Purpose: Management</text>
+        </g>
+      </g>
+    </g>
+
+    <!-- Formula &amp; Reserved IP Rules -->
+    <g transform="translate(0, 335)">
+      <rect width="780" height="95" rx="8" fill="#141824" stroke="#3b82f6" stroke-width="1.2" />
+      <text x="20" y="24" class="box-title" fill="#60a5fa">&#128290; Subnet Formulas &amp; Cloud Differences:</text>
+      <text x="20" y="44" class="box-detail" fill="#e2e8f0">&#8226; <tspan fill="#34d399" font-weight="700">Standard Networking Usable Hosts:</tspan> 2^(Host Bits) - 2 (subtracts Network ID and Broadcast Address).</text>
+      <text x="20" y="60" class="box-detail" fill="#e2e8f0">&#8226; <tspan fill="#f59e0b" font-weight="700">AWS VPC Subnet Reserved IPs (5 Total):</tspan> AWS reserves the first 4 IPs (.0 Network, .1 VPC Router, .2 DNS, .3 Future) plus the last IP (.255 Broadcast). So in AWS, a /26 has 64 - 5 = <tspan fill="#38bdf8" font-weight="700">59 usable IPs</tspan>.</text>
+      <text x="20" y="78" class="box-detail" fill="#cbd5e1">&#8226; <tspan fill="#c084fc" font-weight="700">CIDR Cheat Sheet:</tspan> /24 = 256 IPs | /25 = 128 IPs | /26 = 64 IPs | /27 = 32 IPs | /28 = 16 IPs | /30 = 4 IPs (Point-to-Point links).</text>
+    </g>
+  </g>
+</svg>

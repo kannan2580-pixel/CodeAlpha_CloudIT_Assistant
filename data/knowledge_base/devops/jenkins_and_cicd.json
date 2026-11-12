@@ -1,0 +1,102 @@
+[
+  {
+    "tag": "devops_jenkins_architecture",
+    "domain": "devops",
+    "topic_name": "Jenkins Architecture and Distributed Builds",
+    "difficulty_level": "intermediate",
+    "definition": "Jenkins is an open-source automation server that enables developers worldwide to reliably build, test, and deploy their software across distributed master-agent architectures.",
+    "detailed_explanation": "Jenkins Distributed Architecture:\n1. Jenkins Controller (Master):\n• The central orchestration engine.\n• Responsibilities: Hosts the web GUI, manages the plugin ecosystem, stores job configurations and pipeline definitions, schedules build triggers (webhooks, cron, poll SCM), and dispatches build workloads to agents.\n• Security Best Practice: Never execute heavy builds or compiles on the Controller itself; use Executors on dedicated Agents.\n\n2. Jenkins Agents (Workers / Nodes):\n• Remote machines (virtual machines, physical servers, or ephemeral Docker/Kubernetes pods) running the Jenkins Remoting agent daemon (Inbound or SSH agent).\n• Executes the actual build steps, compiles code, runs test suites, builds Docker images, and sends build logs back to the Controller.\n\n3. Ephemeral Agents (Kubernetes Plugin):\n• Spins up dynamic Docker containers on Kubernetes when a build starts, runs the build steps in isolated containers, and terminates the container when the build completes, saving cloud infrastructure costs.",
+    "how_it_works": "A developer pushes a Git commit. A GitHub webhook notifies the Jenkins Controller. The Controller parses the Jenkinsfile, matches the required agent label (e.g., `agent { label 'docker-node' }`), connects to a worker via SSH or JNLP (Java Network Launch Protocol on port 50000), transfers build instructions, and streams console logs back to the dashboard.",
+    "practical_example": "Connecting a Linux build agent to a Jenkins controller via SSH:\n```bash\n# Verify Java is installed on agent node (Jenkins Remoting requirement)\njava -version\n\n# Create jenkins user with home directory\nsudo useradd -d /var/jenkins -m -s /bin/bash jenkins\n```",
+    "real_world_use_case": "An enterprise maintains a Jenkins Controller in AWS and connects 20 ephemeral worker agents in Kubernetes. When 50 developers commit code simultaneously at 5:00 PM, Jenkins spins up 50 isolated worker pods in parallel, finishes all test suites in 8 minutes, and cleans up all compute resources.",
+    "related_concepts": ["devops_jenkins_pipelines", "devops_cicd_concepts", "devops_docker_architecture"],
+    "interview_questions": [
+      {
+        "question": "What is the danger of running build jobs directly on the Jenkins Controller?",
+        "answer": "Running builds on the Controller exposes the Jenkins server to resource exhaustion (out-of-memory or high CPU killing the controller), allows malicious or buggy build scripts to access Jenkins internal configuration and credentials stored in $JENKINS_HOME, and creates severe stability bottlenecks."
+      },
+      {
+        "question": "What is the difference between an Inbound Agent and an SSH Agent in Jenkins?",
+        "answer": "An SSH Agent is initiated by the Controller connecting outbound to the agent over SSH port 22. An Inbound Agent (formerly JNLP) is initiated by the agent machine connecting outbound to the Controller on port 50000, which is useful when the agent sits behind a corporate NAT or firewall."
+      }
+    ],
+    "troubleshooting_guidance": "If a Jenkins build is stuck in 'Waiting for next available executor': Verify that an agent with the requested `label` is online and has free executors. If using Docker/Kubernetes agents, check cloud credentials and node capacity.",
+    "patterns": [
+      "what is jenkins architecture",
+      "how does jenkins master agent distributed build work",
+      "why should you not run builds on jenkins master",
+      "difference between ssh and inbound agent in jenkins",
+      "how does jenkins integrate with kubernetes agents"
+    ],
+    "responses": [
+      "### Jenkins Architecture & Distributed Builds\n\n**Definition**: The premier open-source automation server utilizing a distributed Controller-Agent architecture to run automated build pipelines at scale.\n\n#### 1. Controller vs Agent\n• **Jenkins Controller (Master)**: Manages web UI, plugins, job scheduling, and security. *Best practice: Never run builds on the Controller!*\n• **Jenkins Agents (Workers)**: Remote VMs, servers, or ephemeral Docker/K8s pods that execute the actual compile, test, and packaging steps.\n\n#### 2. Modern Ephemeral Agents\nUsing the **Kubernetes Plugin**, Jenkins spins up dynamic container pods on-demand for each build and destroys them immediately upon completion, drastically cutting idle cloud costs."
+    ]
+  },
+  {
+    "tag": "devops_jenkins_pipelines",
+    "domain": "devops",
+    "topic_name": "Jenkins Pipelines (Declarative vs Scripted & Jenkinsfile)",
+    "difficulty_level": "intermediate",
+    "definition": "A Jenkins Pipeline is an automated suite of plugins that lets you define your entire build, test, and deployment lifecycle as code (Pipeline as Code) using a version-controlled 'Jenkinsfile'.",
+    "detailed_explanation": "1. Pipeline as Code Principles:\n• Store the `Jenkinsfile` directly inside the root of your application Git repository alongside source code.\n• Versioned, reviewed, and audited just like software code.\n\n2. Declarative vs Scripted Pipelines:\n• Declarative Pipeline (Modern Standard):\n  - Structured, opinionated, easy-to-read syntax starting with `pipeline { ... }`.\n  - Built-in syntax validation, strict schema, and standardized `stages`, `steps`, and `post` actions.\n• Scripted Pipeline (Legacy / Complex):\n  - Groovy-based procedural syntax starting with `node { ... }`.\n  - Highly flexible with arbitrary Groovy code, loops, and dynamic logic, but harder to maintain.\n\n3. Core Declarative Pipeline Structure:\n• `pipeline`: Root wrapper.\n• `agent`: Defines where the pipeline or stage runs (`any`, `none`, `docker { ... }`, or `label 'linux'`).\n• `stages`: Container for sequential build phases.\n• `stage('Name')`: Represents a major milestone (e.g., 'Build', 'Test', 'Deploy').\n• `steps`: The individual commands executed (e.g., `sh 'npm test'`).\n• `post`: Actions executed automatically after the build based on status (`always`, `success`, `failure`, `changed`).",
+    "how_it_works": "When a commit is pushed, Jenkins reads the `Jenkinsfile` from Git. The Declarative parser constructs an execution graph. Jenkins allocates an agent executor, sets environment variables, runs each stage sequentially, and executes `post` blocks (e.g., sending Slack alerts or publishing JUnit test results).",
+    "practical_example": "Production Declarative Jenkinsfile with Docker and Slack notification:\n```groovy\npipeline {\n    agent {\n        docker {\n            image 'node:18-alpine'\n        }\n    }\n    environment {\n        APP_ENV = 'production'\n    }\n    stages {\n        stage('Build') {\n            steps {\n                sh 'npm ci'\n                sh 'npm run build'\n            }\n        }\n        stage('Test') {\n            steps {\n                sh 'npm test'\n            }\n        }\n        stage('Deploy') {\n            steps {\n                sh './deploy.sh'\n            }\n        }\n    }\n    post {\n        failure {\n            mail to: 'devops@company.com', subject: \"Build Failed: ${env.JOB_NAME} #${env.BUILD_NUMBER}\"\n        }\n        success {\n            echo 'Pipeline completed successfully!'\n        }\n    }\n}\n```",
+    "real_world_use_case": "A software company requires that all pull requests execute a 4-stage Jenkins pipeline: Code Linting, Unit Tests, SonarQube static security analysis, and Docker image build. If any stage fails, the GitHub PR is blocked from merging.",
+    "related_concepts": ["devops_jenkins_architecture", "devops_cicd_concepts", "devops_git_and_github"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between Declarative and Scripted pipelines in Jenkins?",
+        "answer": "Declarative pipelines use a structured, strict, opinionated block syntax (pipeline { ... }) with pre-defined sections (stages, steps, post) and built-in error checking; it is the modern recommended standard. Scripted pipelines use a procedural Groovy DSL (node { ... }) offering unlimited programmatic flexibility at the cost of complexity and maintenance overhead."
+      },
+      {
+        "question": "What is the purpose of the post block in a Declarative Jenkinsfile?",
+        "answer": "The post block defines actions that run automatically at the conclusion of a pipeline or stage, conditioned on the build result (always, success, failure, unstable, or changed). It is primarily used for sending notifications (Slack/email), archiving build artifacts, and cleaning up workspaces."
+      }
+    ],
+    "troubleshooting_guidance": "If a Jenkins pipeline fails with 'script returned exit code 1': Check the console output of the specific failed stage. Add `set -x` in the `sh` step to see the exact bash command that returned the non-zero exit status.",
+    "patterns": [
+      "how to write a jenkinsfile declarative pipeline",
+      "difference between declarative and scripted pipeline in jenkins",
+      "what is pipeline as code in jenkins",
+      "how does the post block work in a jenkinsfile",
+      "how to run jenkins pipeline inside a docker container"
+    ],
+    "responses": [
+      "### Jenkins Pipelines & The Jenkinsfile\n\n**Definition**: The Pipeline-as-Code framework defining your build, test, and release automation in a version-controlled `Jenkinsfile`.\n\n#### 1. Declarative vs Scripted\n• **Declarative (`pipeline { ... }`)**: Modern standard. Clean, structured, built-in validation, and standard `post` actions.\n• **Scripted (`node { ... }`)**: Legacy Groovy script syntax for complex custom logic.\n\n#### 2. Declarative Anatomy\n```groovy\npipeline {\n    agent any\n    stages {\n        stage('Build') { steps { sh 'mvn clean package' } }\n        stage('Test')  { steps { sh 'mvn test' } }\n    }\n    post {\n        failure { echo 'Build failed! Alerting team.' }\n    }\n}\n```"
+    ]
+  },
+  {
+    "tag": "devops_cicd_concepts",
+    "domain": "devops",
+    "topic_name": "CI/CD: Continuous Integration, Delivery, and Deployment",
+    "difficulty_level": "intermediate",
+    "definition": "CI/CD is a methodology of software delivery that combines Continuous Integration (frequent automated code merging and testing) with Continuous Delivery or Continuous Deployment (automated application release to staging and production).",
+    "detailed_explanation": "1. Continuous Integration (CI):\n• Practice: Developers merge their code changes into the shared mainline branch multiple times a day.\n• Automation: Every commit triggers an automated build and automated test suite (unit, linting, security scans).\n• Goal: Detect bugs and merge conflicts early in the cycle rather than days or weeks later.\n\n2. Continuous Delivery (CD):\n• Practice: Code is automatically tested, packaged, containerized, and deployed to Staging/UAT environments.\n• Deployment to Production: Requires a **manual approval click** by an authorized release manager or engineering lead.\n• Goal: Ensure the codebase is in an always-releasable state at any moment.\n\n3. Continuous Deployment (CD):\n• Practice: Every single change that passes all automated test gates is deployed directly and automatically to **Production** with **zero manual human intervention**.\n• Requires: Mature automated testing, feature flags, automated canary rollouts, and instant automated rollback capabilities.\n\n4. Key CI/CD Tools:\n• Jenkins, GitHub Actions, GitLab CI, CircleCI, ArgoCD (GitOps), AWS CodePipeline.",
+    "how_it_works": "A developer runs `git push`. GitHub Actions detects the push, checks out the code, executes `npm test`, performs SonarQube vulnerability scanning, builds a Docker image, pushes it to AWS ECR, and triggers an automated rolling update in Kubernetes.",
+    "practical_example": "A GitHub Actions CI/CD workflow (`.github/workflows/ci.yml`):\n```yaml\nname: CI-CD-Pipeline\non:\n  push:\n    branches: [ main ]\njobs:\n  build-and-test:\n    runs-on: ubuntu-latest\n    steps:\n    - uses: actions/checkout@v3\n    - name: Set up Node.js\n      uses: actions/setup-node@v3\n      with:\n        node-version: 18\n    - run: npm ci\n    - run: npm test\n    - run: npm run build\n```",
+    "real_world_use_case": "A leading SaaS company processes 200 developer commits per day. With Continuous Deployment and automated test suites, features and bug fixes hit production within 15 minutes of code review approval, compared to legacy monthly maintenance windows.",
+    "related_concepts": ["devops_fundamentals", "devops_git_and_github", "devops_deployment_strategies"],
+    "interview_questions": [
+      {
+        "question": "What is the critical difference between Continuous Delivery and Continuous Deployment?",
+        "answer": "In Continuous Delivery, every passing change is built, tested, and staged, but the final deployment to production requires a manual human decision/click. In Continuous Deployment, there is zero human intervention; every passing commit automatically deploys directly to production."
+      },
+      {
+        "question": "What are the essential testing stages in a production CI/CD pipeline?",
+        "answer": "1. Code Linting & Static Analysis (SAST). 2. Unit Testing. 3. Integration Testing. 4. Container Vulnerability Scanning. 5. End-to-End (E2E) & Smoke Testing in a Staging environment."
+      }
+    ],
+    "troubleshooting_guidance": "If a CI/CD pipeline is flaky (intermittently fails without code changes): Investigate race conditions in tests, unmocked external network API calls, unpinned package versions, or dirty shared runner workspaces (enforce clean containers for every run).",
+    "patterns": [
+      "what is cicd continuous integration and continuous delivery",
+      "difference between continuous delivery and continuous deployment",
+      "what are the stages of a cicd pipeline",
+      "how does automated testing fit into cicd",
+      "why adopt continuous integration in software engineering"
+    ],
+    "responses": [
+      "### CI/CD: Continuous Integration, Delivery & Deployment\n\n**Definition**: The automated pipeline methodology delivering software features rapidly, reliably, and continuously.\n\n#### 1. The Core Stages\n• **Continuous Integration (CI)**: Frequent code merging + automated testing (Unit tests, Linting, Security scans) on every Git push.\n• **Continuous Delivery (CD)**: Automated build, containerization, and staging deployment. Production release is triggered by a **manual approval button**.\n• **Continuous Deployment (CD)**: Every passing commit deploys straight to **production with ZERO human intervention**!\n\n#### 2. Key Takeaway\nContinuous Delivery = Human approval required; Continuous Deployment = 100% automated straight to customers."
+    ]
+  }
+]
+

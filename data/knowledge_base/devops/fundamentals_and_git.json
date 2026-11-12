@@ -1,0 +1,135 @@
+[
+  {
+    "tag": "devops_fundamentals",
+    "domain": "devops",
+    "topic_name": "DevOps Fundamentals and Culture (CALMS)",
+    "difficulty_level": "beginner",
+    "definition": "DevOps is a set of cultural philosophies, practices, and tools that combines software development (Dev) and IT operations (Ops) to shorten the systems development life cycle and deliver high-quality software continuously.",
+    "detailed_explanation": "1. The Core Problem DevOps Solves:\n• The 'Wall of Confusion': Developers wrote code and tossed it over the wall to Operations; Operations was incentivized by stability and resisted frequent deployments.\n• DevOps breaks this barrier by fostering shared ownership, automated pipelines, and continuous collaboration.\n\n2. The CALMS Framework:\n• **C**ulture: Shared responsibility, psychological safety, blame-free post-mortems, and customer-centric focus.\n• **A**utomation: Eliminating repetitive manual toil across building, testing, provisioning, and deploying.\n• **L**ean: Eliminating waste, delivering in small batch sizes, and reducing lead time from commit to production.\n• **M**easurement: Data-driven decision making tracking DORA metrics.\n• **S**haring: Open knowledge sharing and cross-functional teams.\n\n3. The 4 DORA Metrics (DevOps Research and Assessment):\n1. Deployment Frequency: How often code is deployed to production.\n2. Lead Time for Changes: Time from code commit to running in production.\n3. Change Failure Rate: Percentage of deployments causing production failures.\n4. Time to Restore Service (MTTR): Time required to recover from a production outage.",
+    "how_it_works": "Cross-functional teams work on features in short Agile sprints, check code into a shared Git repository, trigger automated CI/CD pipelines that run unit and security tests, provision infrastructure via code (Terraform), deploy containers (Docker/Kubernetes), and monitor performance continuously (Prometheus/CloudWatch).",
+    "practical_example": "Measuring deployment cycle and automating builds in Git:\n```bash\n# Tagging and triggering an automated release pipeline\ngit tag -a v1.4.0 -m \"Production release v1.4.0\"\ngit push origin v1.4.0\n```",
+    "real_world_use_case": "Amazon famously deploys software to production thousands of times per day using decoupled microservices, automated pipelines, and canary testing, reducing outages while shipping features at unprecedented velocity.",
+    "related_concepts": ["devops_sdlc_and_agile", "devops_cicd_concepts", "devops_deployment_strategies"],
+    "interview_questions": [
+      {
+        "question": "What are the 4 DORA metrics and why are they important?",
+        "answer": "1. Deployment Frequency. 2. Lead Time for Changes. 3. Change Failure Rate. 4. Mean Time to Restore (MTTR). They provide an objective, industry-standard benchmark to measure an engineering organization's software delivery velocity and operational stability."
+      },
+      {
+        "question": "What is the CALMS model in DevOps?",
+        "answer": "CALMS is a framework evaluating an organization's DevOps adoption: Culture (shared responsibility), Automation (eliminating manual toil), Lean (small batch sizes and waste reduction), Measurement (monitoring metrics and DORA), and Sharing (collaboration and transparency)."
+      }
+    ],
+    "troubleshooting_guidance": "If development velocity stalls due to frequent deployment failures, conduct a blameless post-mortem, invest in automated integration and regression tests within the CI pipeline, and enforce smaller pull request sizes.",
+    "patterns": [
+      "what is devops and how does it work",
+      "explain the calms framework in devops",
+      "what are the 4 dora metrics in devops",
+      "why do companies adopt devops",
+      "difference between traditional ops and devops"
+    ],
+    "responses": [
+      "### DevOps Fundamentals & The CALMS Framework\n\n**Definition**: The union of people, processes, and tools to deliver software value to end users continuously with high quality.\n\n#### 1. The CALMS Framework\n• **Culture**: Shared responsibility between Dev & Ops, blameless post-mortems.\n• **Automation**: CI/CD, Infrastructure as Code, automated testing.\n• **Lean**: Small batch sizes, reducing work-in-progress (WIP).\n• **Measurement**: Monitoring performance & tracking **DORA metrics**.\n• **Sharing**: Transparent cross-team communication.\n\n#### 2. The 4 DORA Metrics\n1. **Deployment Frequency**: How often you ship to prod.\n2. **Lead Time for Changes**: Commit to production duration.\n3. **Change Failure Rate**: Percentage of releases causing bugs.\n4. **Mean Time to Recovery (MTTR)**: Speed of restoring service."
+    ]
+  },
+  {
+    "tag": "devops_sdlc_and_agile",
+    "domain": "devops",
+    "topic_name": "Software Development Life Cycle (SDLC) and Agile",
+    "difficulty_level": "beginner",
+    "definition": "The Software Development Life Cycle (SDLC) is the structured process used by software organizations to design, develop, test, and deploy high-quality software, modernly practiced through Agile methodologies.",
+    "detailed_explanation": "1. The 6 SDLC Phases:\n1. Requirements & Planning: Gathering business needs and architectural feasibility.\n2. Design & Prototyping: Defining database schemas, UI wireframes, and API contracts.\n3. Implementation / Coding: Developers writing source code.\n4. Testing: Automated unit, integration, security, and performance testing.\n5. Deployment: Releasing software to production environments.\n6. Maintenance & Operations: Monitoring uptime, fixing bugs, and performance tuning.\n\n2. Waterfall vs Agile:\n• Waterfall: Sequential, linear model (Requirements $\\rightarrow$ Design $\\rightarrow$ Build $\\rightarrow$ Test $\\rightarrow$ Deploy). High risk, rigid, delayed feedback; changes are expensive.\n• Agile: Iterative, incremental delivery in short cycles (1-2 week sprints). High flexibility, continuous stakeholder feedback, rapid adaptation to change.\n\n3. Agile Frameworks:\n• Scrum: Roles (Product Owner, Scrum Master, Developers), Artifacts (Product Backlog, Sprint Backlog, Increment), Ceremonies (Sprint Planning, Daily Standup, Sprint Review, Retrospective).\n• Kanban: Visualizing workflow on a board, limiting Work In Progress (WIP), and maximizing flow.",
+    "how_it_works": "The Product Owner prioritizes User Stories in the Product Backlog. During Sprint Planning, the team selects items into the Sprint Backlog for a 2-week sprint. Daily 15-minute standups align progress. At sprint end, working software is reviewed and deployed to production via CI/CD.",
+    "practical_example": "Tracking sprint progress using Git commit messages linked to issue tickets:\n```bash\ngit commit -m \"feat(auth): implement JWT token refresh logic (closes #412)\"\n```",
+    "real_world_use_case": "A fintech startup replaces 6-month monolithic waterfall release schedules with 2-week Agile Scrum sprints, enabling product teams to launch user-requested features in days rather than quarters.",
+    "related_concepts": ["devops_fundamentals", "devops_git_and_github", "devops_cicd_concepts"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between Waterfall and Agile methodologies?",
+        "answer": "Waterfall is a rigid, sequential model where all requirements and design must be completed before development and testing; feedback is delayed until the end. Agile is an iterative, flexible approach delivering working software in short 1-2 week increments with continuous feedback."
+      },
+      {
+        "question": "What is the purpose of limiting Work in Progress (WIP) in Kanban?",
+        "answer": "Limiting WIP prevents multitasking, reveals hidden bottlenecks in the pipeline, reduces context switching, and increases the overall throughput of completed features."
+      }
+    ],
+    "troubleshooting_guidance": "If sprint deliverables are consistently missed: Reduce the sprint story point commitment, break oversized user stories into smaller independent tasks, and hold an honest Sprint Retrospective to eliminate blockers.",
+    "patterns": [
+      "what is sdlc software development life cycle",
+      "difference between waterfall and agile scrum",
+      "what are the phases of sdlc",
+      "how does agile scrum framework work",
+      "what is kanban and why limit wip"
+    ],
+    "responses": [
+      "### SDLC (Software Development Life Cycle) & Agile\n\n**Definition**: The structured framework governing software from initial concept to production maintenance.\n\n#### 1. Core SDLC Phases\nPlanning $\\rightarrow$ Design $\\rightarrow$ Coding $\\rightarrow$ Testing $\\rightarrow$ Deployment $\\rightarrow$ Maintenance.\n\n#### 2. Waterfall vs Agile\n• **Waterfall**: Linear, rigid. Requirements locked upfront; testing occurs only at the very end (high risk).\n• **Agile**: Iterative, fast. Delivers working software every **1–2 weeks** (Sprints) with continuous feedback.\n\n#### 3. Scrum Ceremonies\n• **Sprint Planning**: Selecting items from Product Backlog.\n• **Daily Standup**: 15-min sync (Yesterday, Today, Blockers).\n• **Sprint Review**: Demoing completed features.\n• **Retrospective**: Blameless team process improvement."
+    ]
+  },
+  {
+    "tag": "devops_git_and_github",
+    "domain": "devops",
+    "topic_name": "Git and GitHub Version Control Fundamentals",
+    "difficulty_level": "beginner",
+    "definition": "Git is a distributed version control system that tracks changes in source code during software development, while GitHub is a cloud-based hosting platform for Git repositories providing collaboration, code reviews, and CI/CD.",
+    "detailed_explanation": "1. Git Architecture & The 3 Local States:\n• Working Directory: The sandbox of untracked and modified files on your local filesystem.\n• Staging Area (Index): Prepares and snapshots specific changes to be included in the next commit.\n• Git Repository (.git directory): Stores permanently committed cryptographic snapshots (commit objects with SHA-1/SHA-256 hashes).\n\n2. Distributed vs Centralized VCS:\n• Centralized (SVN): Single central server holds history; if the server goes down, developers cannot commit or view logs.\n• Distributed (Git): Every developer's local machine contains a complete clone of the entire project repository, branch tree, and commit history.\n\n3. Core Git Commands:\n• `git init`: Initialize a new local Git repository.\n• `git clone <url>`: Copy a remote repository to your local machine.\n• `git add <file>`: Move changes from Working Directory to Staging Area.\n• `git commit -m \"msg\"`: Record staged changes permanently into commit history.\n• `git status`: Check modified, untracked, and staged files.\n• `git diff`: View unstaged changes line-by-line.\n• `git log --oneline --graph`: View visual commit history tree.",
+    "how_it_works": "Git does not store file diffs; it stores a directed acyclic graph (DAG) of **snapshots**. Every commit points to a Tree object representing directories, which points to Blob objects representing file contents, hashed cryptographically to guarantee complete data integrity.",
+    "practical_example": "Standard Git developer workflow:\n```bash\n# 1. Check status and stage modified files\ngit status\ngit add src/app.py\n\n# 2. Commit with meaningful conventional commit message\ngit commit -m \"feat(api): add healthcheck endpoint for load balancer\"\n\n# 3. Push branch to remote GitHub repository\ngit push -u origin feature/healthcheck\n```",
+    "real_world_use_case": "Over 100 million developers collaborate on GitHub by creating branches, submitting Pull Requests (PRs), conducting peer code reviews, running automated GitHub Actions tests, and merging approved code into production branches.",
+    "related_concepts": ["devops_git_branching_and_merging", "devops_cicd_concepts", "linux_file_commands"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between Git and GitHub?",
+        "answer": "Git is the local open-source command-line distributed version control software installed on your machine. GitHub is a cloud-hosted SaaS platform that hosts remote Git repositories and provides collaboration features like Pull Requests, Issue Tracking, and Actions."
+      },
+      {
+        "question": "Explain the 3 states of files in Git.",
+        "answer": "1. Modified: File has been edited in the working directory but not staged. 2. Staged: File has been marked with 'git add' to be included in the next commit. 3. Committed: File is safely recorded in the local .git database."
+      }
+    ],
+    "troubleshooting_guidance": "To undo uncommitted changes in your working directory: Run `git restore <file>` (discards local edits) or `git restore --staged <file>` (unstages changes while preserving edits in your working directory).",
+    "patterns": [
+      "what is git and github",
+      "explain the 3 stages in git working staging repository",
+      "difference between git and github",
+      "how to use git add commit and push",
+      "how does git store data under the hood"
+    ],
+    "responses": [
+      "### Git & GitHub Version Control Fundamentals\n\n**Definition**: **Git** is the local distributed version control software tracking code history; **GitHub** is the cloud platform hosting Git repositories for collaboration.\n\n#### 1. The 3 Local Git Stages\n1. **Working Directory**: Your actual files on disk (modified / untracked).\n2. **Staging Area (Index)**: Prepares files for the next commit (`git add`).\n3. **Repository (.git)**: Permanently recorded cryptographic commit history (`git commit`).\n\n#### 2. Essential Daily Workflow\n```bash\ngit status                      # Check active changes\ngit add .                       # Stage changes\ngit commit -m \"feat: add login\" # Commit snapshot\ngit push origin main            # Sync to GitHub\n```"
+    ]
+  },
+  {
+    "tag": "devops_git_branching_and_merging",
+    "domain": "devops",
+    "topic_name": "Git Branching, Merging, Rebase, and Git Flow",
+    "difficulty_level": "intermediate",
+    "definition": "Branching allows developers to diverge from the main line of development to work on isolated features, bug fixes, or experiments without affecting the production codebase.",
+    "detailed_explanation": "1. Branching Fundamentals:\n• A Git branch is merely a lightweight, movable 41-byte pointer to a specific commit hash.\n• `git branch <name>`: Create new branch.\n• `git checkout -b <name>` or `git switch -c <name>`: Create and immediately switch to branch.\n\n2. Merging (`git merge`):\n• Fast-Forward Merge: If target branch has no competing commits, the pointer simply moves forward.\n• 3-Way Merge: If branches have diverged, Git combines changes using a common ancestor commit, creating a dedicated 'Merge Commit'.\n• Merge Conflict: Occurs when competing changes modify the exact same line of code; developer must manually resolve markers (`<<<<<<<`, `=======`, `>>>>>>>`).\n\n3. Git Merge vs Git Rebase:\n• `git merge feature`: Preserves complete historical context and chronological order, creating a merge commit.\n• `git rebase main`: Rewrites commit history by taking feature branch commits and re-applying them sequentially onto the tip of the `main` branch, resulting in a clean, linear project history.\n• Golden Rule: **Never rebase public, shared branches** (only rebase local feature branches).\n\n4. Branching Strategies:\n• Git Flow: Structured model featuring `main` (prod), `develop`, `feature/*`, `release/*`, and `hotfix/*` branches.\n• GitHub Flow / Trunk-Based: Modern standard; short-lived feature branches merged frequently into `main` via Pull Requests, backed by automated CI/CD.",
+    "how_it_works": "When switching branches, Git updates `HEAD` (the pointer to your current branch) and replaces files in your working directory to match the commit snapshot pointed to by the target branch.",
+    "practical_example": "Creating a feature branch, rebasing onto main, and resolving conflicts:\n```bash\n# 1. Create and switch to feature branch\ngit checkout -b feature/user-profile\n\n# 2. Update local main and rebase feature onto it\ngit checkout main && git pull origin main\ngit checkout feature/user-profile\ngit rebase main\n\n# 3. If conflicts occur, edit files to resolve, then:\ngit add resolved_file.py\ngit rebase --continue\n```",
+    "real_world_use_case": "A team of 30 software engineers uses Trunk-Based Development. Each engineer creates small feature branches lasting less than 24 hours, opens a GitHub Pull Request with mandatory passing CI tests, and merges into `main` multiple times a day.",
+    "related_concepts": ["devops_git_and_github", "devops_cicd_concepts", "devops_deployment_strategies"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between git merge and git rebase?",
+        "answer": "git merge combines divergent histories and records a dedicated 3-way merge commit, preserving exact chronological history. git rebase replays your commits one-by-one on top of the target branch, rewriting commit hashes to create a clean, linear history. Never rebase a public shared branch."
+      },
+      {
+        "question": "How do you resolve a Git merge conflict?",
+        "answer": "1. Open conflicting files indicated by 'git status'. 2. Locate conflict markers (<<<<<<< HEAD, =======, >>>>>>>). 3. Manually choose the desired code and delete the markers. 4. Stage the resolved files with 'git add'. 5. Complete the process with 'git commit' or 'git rebase --continue'."
+      }
+    ],
+    "troubleshooting_guidance": "If a rebase goes wrong and code seems missing: Abort immediately with `git rebase --abort`. If already completed, run `git reflog` to find the commit hash before the rebase and run `git reset --hard <HASH>` to recover your exact pre-rebase state.",
+    "patterns": [
+      "how does git branching and merging work",
+      "difference between git merge and git rebase",
+      "how to resolve git merge conflicts",
+      "what is git flow vs trunk based development",
+      "what is git reflog and how to undo a rebase"
+    ],
+    "responses": [
+      "### Git Branching, Merging & Rebase\n\n**Definition**: The workflows enabling developers to isolate feature development and merge changes safely.\n\n#### 1. Merge vs Rebase\n• **`git merge`**: Non-destructive. Preserves history and creates a **Merge Commit** showing when branches joined.\n• **`git rebase`**: Rewrites history. Replays your commits on top of `main` for a **clean linear history**.\n• *Golden Rule*: **Never rebase public shared branches!**\n\n#### 2. Resolving Merge Conflicts\n1. Search for conflict markers: `<<<<<<< HEAD` (current) vs `>>>>>>>` (incoming).\n2. Manually edit and save the intended code.\n3. `git add <file>` and run `git commit` (or `git rebase --continue`)."
+    ]
+  }
+]
+

@@ -1,0 +1,223 @@
+[
+  {
+    "tag": "linux_disk_and_memory",
+    "domain": "linux",
+    "topic_name": "Linux Disk and Memory Management",
+    "difficulty_level": "intermediate",
+    "definition": "Tools and techniques to monitor filesystem disk usage, identify large files, inspect RAM/swap allocations, and mount physical or virtual block storage.",
+    "detailed_explanation": "1. Disk Utilization Tools:\n• `df -h`: Displays total, used, and available space on all mounted filesystems in human-readable (GB/MB) format.\n• `df -i`: Displays inode usage (running out of inodes prevents creating new files even if disk space is free).\n• `du -sh /path/*`: Estimates disk usage of directories.\n• `lsblk`: Lists block devices, partitions, and mountpoints in a visual tree.\n\n2. Memory & Swap Management:\n• `free -h`: Displays total, used, free, shared, buff/cache, and available RAM and Swap.\n• 'Available' memory is the true metric of usable memory (includes memory reclaimable from kernel caches).\n• Swap: Virtual memory on disk used when physical RAM is exhausted. High swap activity (paging/thrashing) degrades performance severely.\n\n3. Disk Partitioning & Mounting:\n• Partitioning: `fdisk /dev/sdb` or `parted`.\n• Filesystem Creation: `mkfs.ext4 /dev/sdb1` or `mkfs.xfs /dev/sdb1`.\n• Mounting: `mount /dev/sdb1 /mnt/data`.\n• Persistence: Must be added to `/etc/fstab` (using UUID) to remount automatically on boot.",
+    "how_it_works": "The Linux kernel allocates unused RAM to Page Cache and Buffer Cache to accelerate read/write operations. When applications request memory, the kernel instantly reclaims cached pages. Therefore, high 'used' memory in `free -h` is completely normal in Linux; only low 'available' memory indicates an actual shortage.",
+    "practical_example": "Diagnosing disk exhaustion and checking memory via CLI:\n```bash\n# 1. Check filesystem capacity and inode capacity\ndf -h\ndf -i\n\n# 2. Check memory\nfree -h\n\n# 3. Find top 10 largest directories in /var\nsudo du -h --max-depth=1 /var | sort -hr | head -n 10\n```",
+    "real_world_use_case": "A cloud server disk usage reaches 100%. The application crashes with 'No space left on device'. The engineer runs `df -h`, identifies `/var` is full, runs `du -sh /var/log/*`, finds an unrotated 30 GB application log file, truncates it safely using `> app.log`, and restores database service.",
+    "related_concepts": ["linux_filesystem_hierarchy", "linux_log_management", "linux_server_troubleshooting"],
+    "interview_questions": [
+      {
+        "question": "In the output of free -h, what is the difference between 'free' and 'available' memory?",
+        "answer": "'free' memory is memory that is completely unallocated and idle. 'available' memory is the estimated amount of memory available for starting new applications without swapping, including memory currently used for buffer and page caches that the kernel can instantly evict."
+      },
+      {
+        "question": "Can a disk be full even if df -h shows 40% free space?",
+        "answer": "Yes. If all inodes (file metadata index pointers) are consumed by millions of tiny files, the filesystem cannot create any new files even if physical storage space is available. Run 'df -i' to verify inode utilization."
+      }
+    ],
+    "troubleshooting_guidance": "If `df -h` shows disk is full, but `du -sh /*` does not account for the missing gigabytes: A running process has an open file handle to a deleted file. Run `sudo lsof +L1` to find open unlinked files, and restart the offending daemon to release the disk blocks.",
+    "patterns": [
+      "how to check disk space and memory in linux",
+      "what is the difference between free and available memory in free -h",
+      "how does swap memory work in linux",
+      "what does df -h and du -sh do",
+      "what are inodes in linux and what if df -i is full",
+      "how to find large files taking up disk space in linux"
+    ],
+    "responses": [
+      "### Linux Disk and Memory Management\n\n**Definition**: The essential commands and concepts for monitoring storage capacity, memory health, and filesystems.\n\n#### 1. Disk Commands\n• **`df -h`**: Check available space on all disk partitions.\n• **`df -i`**: Check **inode** usage (if inodes hit 100%, no files can be created!).\n• **`du -sh /var/* | sort -hr | head -n 5`**: Find top 5 largest directories.\n• **`lsblk -f`**: View block devices, partitions, and UUIDs.\n\n#### 2. Memory Commands (`free -h`)\n• Look at the **`available`** column, NOT `free`! Linux uses spare RAM for disk caching (buff/cache) and frees it automatically when apps request it.\n• **Swap**: Virtual RAM on disk; heavy swap activity indicates severe memory pressure."
+    ]
+  },
+  {
+    "tag": "linux_log_management",
+    "domain": "linux",
+    "topic_name": "Linux Log Management and Logrotate",
+    "difficulty_level": "intermediate",
+    "definition": "The system framework responsible for recording, indexing, rotating, compressing, and archiving operating system and application events in Linux.",
+    "detailed_explanation": "1. Standard Log Locations (`/var/log`):\n• `/var/log/syslog` (Ubuntu/Debian) or `/var/log/messages` (RHEL): General system and kernel events.\n• `/var/log/auth.log` (Ubuntu) or `/var/log/secure` (RHEL): Authentication attempts, SSH logins, and sudo executions.\n• `/var/log/dmesg`: Kernel hardware boot messages.\n• `/var/log/nginx/` or `/var/log/apache2/`: Web server access and error logs.\n\n2. Modern systemd Logging (`journalctl`):\n• Reads binary system logs managed by `systemd-journald`.\n• Filter by service: `journalctl -u nginx`.\n• Filter by time: `journalctl --since '1 hour ago'`.\n• Filter by priority: `journalctl -p err` (shows only errors and critical logs).\n\n3. Logrotate Utility (`/etc/logrotate.conf`):\n• Automatically rotates, compresses (`.gz`), removes, and emails log files to prevent disks from filling up.\n• Configured via `/etc/logrotate.d/*` with parameters like `daily`, `rotate 7`, `compress`, `missingok`, `notifempty`.",
+    "how_it_works": "Daemons write events to `/dev/log` socket or standard output. `rsyslog` or `systemd-journald` captures the message and writes it to `/var/log/`. Nightly cron jobs execute `logrotate`, which renames the active log file, sends `SIGHUP` to the application to reopen a fresh log file, and gzips older logs.",
+    "practical_example": "Creating a custom logrotate configuration for an application (`/etc/logrotate.d/myapp`):\n```text\n/var/log/myapp/*.log {\n    daily\n    missingok\n    rotate 14\n    compress\n    delaycompress\n    notifempty\n    create 0640 www-data www-data\n    sharedscripts\n    postrotate\n        systemctl reload myapp > /dev/null 2>&1 || true\n    endscript\n}\n```",
+    "real_world_use_case": "A high-traffic e-commerce server generates 15 GB of web logs per day. Without logrotate, the root filesystem fills within 3 days causing an outage. Logrotate automatically compresses old logs daily, moves them to secondary storage, and prunes logs older than 14 days.",
+    "related_concepts": ["linux_systemd_and_services", "linux_disk_and_memory", "linux_server_troubleshooting"],
+    "interview_questions": [
+      {
+        "question": "How does logrotate signal an application to start writing to a new log file?",
+        "answer": "In its postrotate script block, logrotate sends a SIGHUP signal (or runs systemctl reload) to the daemon. This instructs the application to close its old file descriptor and open a brand-new log file without restarting the service."
+      }
+    ],
+    "troubleshooting_guidance": "Test logrotate syntax and execution in debug mode without altering files by running `sudo logrotate -d /etc/logrotate.d/myapp`.",
+    "patterns": [
+      "how does log management work in linux",
+      "how to configure logrotate in linux",
+      "where are system logs stored in linux",
+      "how to view ssh authentication logs in auth.log",
+      "how to use journalctl to filter error logs"
+    ],
+    "responses": [
+      "### Linux Log Management & Logrotate\n\n**Definition**: Managing, reading, and automatically rotating system and application event logs.\n\n#### 1. Crucial Log Locations\n• **`/var/log/auth.log`** (`/var/log/secure` on RHEL): SSH logins, sudo executions, authentication failures.\n• **`/var/log/syslog`** (`/var/log/messages` on RHEL): Operating system and daemon messages.\n• **`journalctl -u <service> -e`**: Modern systemd service log inspection.\n\n#### 2. Logrotate (`/etc/logrotate.d/`)\nAutomates log compression (`gzip`), rotation, and purging to prevent disks from filling up."
+    ]
+  },
+  {
+    "tag": "linux_cron_jobs",
+    "domain": "linux",
+    "topic_name": "Linux Cron Jobs and Scheduled Automation",
+    "difficulty_level": "beginner",
+    "definition": "Cron is a time-based job scheduler daemon in Linux and Unix-like operating systems that executes scheduled scripts and commands automatically at specified intervals.",
+    "detailed_explanation": "1. Cron Syntax (5 Fields):\n```text\n*    *    *    *    *\n┬    ┬    ┬    ┬    ┬\n│    │    │    │    └─ Day of Week (0 - 6, Sunday = 0 or 7)\n│    │    │    └────── Month (1 - 12)\n│    │    └─────────── Day of Month (1 - 31)\n│    └──────────────── Hour (0 - 23)\n└───────────────────── Minute (0 - 59)\n```\n\n2. Common Cron Examples:\n• `0 2 * * *`: Every night at 2:00 AM.\n• `*/15 * * * *`: Every 15 minutes.\n• `0 0 * * 0`: Every Sunday at midnight.\n• `0 9-17 * * 1-5`: Every hour from 9 AM to 5 PM on weekdays (Mon-Fri).\n\n3. Cron Files & Management:\n• `crontab -e`: Edit current user's personal crontab.\n• `crontab -l`: List active cron jobs.\n• `crontab -r`: Delete current crontab.\n• `/etc/crontab`: System-wide crontab with an explicit username field.\n• `/etc/cron.daily/`, `/etc/cron.hourly/`: Directory-based scheduled scripts.\n• Systemd Timers: Modern alternative providing millisecond accuracy and service dependencies.",
+    "how_it_works": "The `cron` daemon (`crond` on RHEL) wakes up every 60 seconds, inspects all spool files in `/var/spool/cron/crontabs/` and `/etc/crontab`, checks if current system time matches scheduled fields, and executes the specified command in a minimal, non-interactive subshell.",
+    "practical_example": "Setting up an automated database backup cron job:\n```bash\n# Open crontab editor\ncrontab -e\n\n# Add line: Run backup script daily at 3:30 AM, redirect output to log\n30 3 * * * /usr/local/bin/backup_db.sh >> /var/log/db_backup.log 2>&1\n```",
+    "real_world_use_case": "A database administrator schedules nightly MySQL backups at 3:00 AM, compresses the dump file, and syncs it to an Amazon S3 bucket with an automated email notification if the backup script returns a non-zero exit code.",
+    "related_concepts": ["linux_bash_scripting", "linux_systemd_and_services", "linux_environment_variables"],
+    "interview_questions": [
+      {
+        "question": "Why do scripts frequently fail in cron when they run perfectly in an interactive terminal?",
+        "answer": "Cron executes commands in a minimal subshell with a very limited PATH environment variable (usually just /usr/bin:/bin) and does not load ~/.bashrc. Any script relying on environment variables, user aliases, or commands in /usr/local/bin will fail unless absolute paths are specified."
+      }
+    ],
+    "troubleshooting_guidance": "Always write absolute paths in cron jobs (e.g., `/usr/bin/python3 /opt/script.py` instead of `python3 script.py`) and redirect both stdout and stderr (`>> /path/to/log.log 2>&1`) so failed executions leave traceable logs.",
+    "patterns": [
+      "how to schedule a cron job in linux",
+      "how do cron jobs work in linux",
+      "explain cron syntax 5 fields",
+      "how to schedule a script with crontab in linux",
+      "why does a script fail in cron but work in terminal",
+      "what does crontab -e do"
+    ],
+    "responses": [
+      "### Linux Cron Jobs & Scheduling\n\n**Definition**: The background daemon (`crond`) that executes scheduled tasks and scripts automatically at set intervals.\n\n#### 1. The 5-Star Cron Syntax\n```text\n*  *  *  *  *\n│  │  │  │  └─ Day of Week (0-6, Sun=0)\n│  │  │  └──── Month (1-12)\n│  │  └─────── Day of Month (1-31)\n│  └────────── Hour (0-23)\n└───────────── Minute (0-59)\n```\n• `0 3 * * *`: Every night at 3:00 AM.\n• `*/10 * * * *`: Every 10 minutes.\n\n#### 2. Pro Troubleshooting Tip\nCron has a very minimal `PATH`. **Always use absolute paths** (e.g., `/usr/bin/curl` instead of `curl`) and redirect output to capture errors: `>> /var/log/myjob.log 2>&1`."
+    ]
+  },
+  {
+    "tag": "linux_bash_scripting",
+    "domain": "linux",
+    "topic_name": "Bash Scripting Fundamentals",
+    "difficulty_level": "intermediate",
+    "definition": "Bash scripting allows developers and sysadmins to chain Linux commands, automate administrative tasks, and implement algorithmic logic inside script files executed by the Bourne Again Shell.",
+    "detailed_explanation": "1. Shebang (`#!/bin/bash`):\n• The very first line telling the kernel which interpreter to use.\n\n2. Script Safety Best Practices:\n• `set -e`: Exit immediately if any command returns a non-zero exit status.\n• `set -u`: Treat unset variables as an error and exit.\n• `set -o pipefail`: Return exit status of the last command in a pipeline that failed.\n\n3. Variables & Arguments:\n• Variable assignment: `NAME=\"DevOps\"` (no spaces around `=`).\n• Arguments: `$1`, `$2` (positional parameters), `$#` (argument count), `$@` (all arguments), `$?` (exit code of last executed command, 0 = success).\n\n4. Conditionals & Loops:\n• `if [ -f \"/etc/hosts\" ]; then ... fi`\n• File test operators: `-f` (is file), `-d` (is directory), `-z` (is string empty).\n• For loop: `for item in ${LIST}; do ... done`\n• While loop: `while read -r line; do ... done < file.txt`",
+    "how_it_works": "The kernel reads the shebang line, spawns `/bin/bash`, compiles commands line-by-line into abstract syntax trees in memory, executes commands sequentially, evaluates return codes via `$?`, and terminates with an exit status code (0 for success, 1-255 for errors).",
+    "practical_example": "Production-ready automated server healthcheck script (`healthcheck.sh`):\n```bash\n#!/usr/bin/env bash\nset -euo pipefail\n\nTHRESHOLD=85\nCURRENT_USAGE=$(df / | grep / | awk '{ print $5 }' | sed 's/%//g')\n\nif [ \"$CURRENT_USAGE\" -gt \"$THRESHOLD\" ]; then\n    echo \"[CRITICAL] Disk usage is at ${CURRENT_USAGE}% (Threshold: ${THRESHOLD}%)\" >&2\n    exit 1\nelse\n    echo \"[OK] Disk usage is healthy at ${CURRENT_USAGE}%\"\n    exit 0\nfi\n```",
+    "real_world_use_case": "CI/CD deployment pipelines execute bash scripts inside Docker build containers to test code, build application assets, run integration tests, and push compiled images to container registries.",
+    "related_concepts": ["linux_file_commands", "linux_environment_variables", "linux_cron_jobs"],
+    "interview_questions": [
+      {
+        "question": "What does 'set -euo pipefail' do at the beginning of a Bash script?",
+        "answer": "It is the 'unofficial bash strict mode': -e exits immediately if any command returns an error; -u exits if an uninitialized variable is used; -o pipefail ensures a pipeline fails if any command in the pipe fails (not just the last one)."
+      },
+      {
+        "question": "What is the meaning of $? in Linux Bash?",
+        "answer": "$? holds the exit status code of the most recently executed foreground command. In Linux, 0 indicates success, while any non-zero value (1-255) represents an error code."
+      }
+    ],
+    "troubleshooting_guidance": "Debug any failing bash script interactively by running `bash -x script.sh`. The `-x` flag prints every command and its expanded variables as it executes.",
+    "patterns": [
+      "how to write a bash script in linux",
+      "what does set -e and pipefail do in bash",
+      "what is the meaning of shebang in bash",
+      "how to check exit code with dollar question mark in bash",
+      "how to write if else condition in bash"
+    ],
+    "responses": [
+      "### Bash Scripting Fundamentals\n\n**Definition**: Writing shell scripts to automate complex Linux workflows and administrative operations.\n\n#### 1. The Gold Standard Header\n```bash\n#!/usr/bin/env bash\nset -euo pipefail\n```\n• `-e`: Exit immediately on any error.\n• `-u`: Crash on undefined variables.\n• `-o pipefail`: Catch failures inside pipes (`|`).\n\n#### 2. Key Special Variables\n• **`$?`**: Exit status of last command (**0 = Success**, non-zero = error).\n• **`$1, $2`**: Script positional arguments.\n• **`$#`**: Total argument count.\n\n#### 3. Pro Debugging Tip\nRun `bash -x script.sh` to trace execution step-by-step with variable expansions."
+    ]
+  },
+  {
+    "tag": "linux_environment_variables",
+    "domain": "linux",
+    "topic_name": "Linux Environment Variables and Profiles",
+    "difficulty_level": "beginner",
+    "definition": "Environment variables are dynamic named values stored in the shell environment that configure system and application behavior, search paths, and credentials across spawned child processes.",
+    "detailed_explanation": "1. Key Standard Environment Variables:\n• `PATH`: Colon-separated list of directories searched by the shell to find executable programs (e.g., `/usr/local/bin:/usr/bin:/bin`).\n• `HOME`: Absolute path to current user's home directory (`/home/username`).\n• `USER`: Currently logged-in username.\n• `SHELL`: Path to the active shell interpreter (`/bin/bash`).\n\n2. Defining & Exporting:\n• Local Variable: `VAR=\"val\"` (available only in current shell session; NOT inherited by child processes).\n• Environment Variable: `export VAR=\"val\"` (exported to all child processes and commands spawned from this shell).\n\n3. Configuration & Startup Files:\n• `~/.bashrc`: Executed for interactive non-login shells (aliases, terminal prompts, local functions).\n• `~/.bash_profile` or `~/.profile`: Executed once upon login via SSH or console.\n• `/etc/environment`: System-wide environment variables for all users (e.g., proxy settings, default PATH).",
+    "how_it_works": "When a process forks a child process using `execve()`, the kernel copies the parent's environment variable array into the child's memory space. Variables created without `export` remain private to the current shell.",
+    "practical_example": "Managing environment variables via CLI:\n```bash\n# Inspect all environment variables\nenv\n\n# Print specific variable\necho \"My path is: $PATH\"\n\n# Add custom directory to PATH in ~/.bashrc\necho 'export PATH=\"/opt/custom/bin:$PATH\"' >> ~/.bashrc\nsource ~/.bashrc\n```",
+    "real_world_use_case": "Twelve-Factor App architecture mandates storing database credentials and API tokens as environment variables (`DATABASE_URL=postgres://...`) rather than hardcoding them in source code.",
+    "related_concepts": ["linux_bash_scripting", "docker_containers", "linux_users_and_groups"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between a shell variable and an environment variable?",
+        "answer": "A shell variable is local to the current shell session and is not passed to child processes or scripts executed from that shell. An environment variable is declared with 'export' and is automatically inherited by all child processes."
+      },
+      {
+        "question": "What is the difference between ~/.bashrc and ~/.bash_profile?",
+        "answer": "~/.bash_profile is executed once when you initially log in to the system via SSH or console. ~/.bashrc is executed every time you open a new interactive terminal or subshell."
+      }
+    ],
+    "troubleshooting_guidance": "If a newly installed command returns 'command not found': Check if its installation directory is in `$PATH` using `echo $PATH`. Add it using `export PATH=\"/new/path:$PATH\"`.",
+    "patterns": [
+      "what are environment variables in linux",
+      "how does the path variable work in linux",
+      "difference between bashrc and bash_profile in linux",
+      "difference between export and regular variable in bash",
+      "how to permanently set environment variables in linux"
+    ],
+    "responses": [
+      "### Linux Environment Variables & Configuration Files\n\n**Definition**: System-wide key-value pairs stored in memory that define runtime settings, search directories, and credentials.\n\n#### 1. Core Variables\n• **`PATH`**: Directories searched for executable commands (`echo $PATH`).\n• **`HOME`**: Current user home directory.\n• **`USER`**: Current active user.\n\n#### 2. The Power of `export`\n• `VAR=\"value\"` $\\rightarrow$ Local shell variable only.\n• `export VAR=\"value\"` $\\rightarrow$ **Inherited by child processes, scripts, and commands**.\n\n#### 3. Persistence Files\n• Add user variables to **`~/.bashrc`** and apply with `source ~/.bashrc`.\n• Add system-wide variables to **`/etc/environment`**."
+    ]
+  },
+  {
+    "tag": "linux_security_fundamentals",
+    "domain": "linux",
+    "topic_name": "Linux Security Fundamentals (UFW, Firewalld, iptables, SELinux)",
+    "difficulty_level": "intermediate",
+    "definition": "The multi-layered security ecosystem protecting Linux hosts from network intrusion, privilege escalation, and unauthorized access through host firewalls and Mandatory Access Control (MAC).",
+    "detailed_explanation": "1. Host Firewalls:\n• `iptables` / `nftables`: The underlying Linux kernel packet filtering framework (Netfilter).\n• `UFW` (Uncomplicated Firewall): User-friendly frontend for iptables on Ubuntu/Debian.\n• `firewalld`: Dynamic firewall daemon on RHEL/CentOS utilizing zones.\n\n2. Mandatory Access Control (MAC):\n• SELinux (Security-Enhanced Linux): Developed by NSA and default on RHEL. Enforces strict labeling on files, ports, and processes. Modes: Enforcing, Permissive, Disabled.\n• AppArmor: Profile-based access control default on Ubuntu. Restricts program capabilities by path.\n\n3. System Hardening Principles:\n• Disable unused open ports.\n• Enforce SSH key-based authentication.\n• Install `fail2ban` to automatically ban IPs attempting repeated SSH brute-force login failures.\n• Apply kernel parameter hardening via `/etc/sysctl.conf` (e.g., disable IP forwarding, ignore ICMP broadcast).",
+    "how_it_works": "Netfilter hooks in the kernel intercept incoming packets at the network stack. If UFW or firewalld rules do not explicitly allow the port, the kernel drops or rejects the packet before it reaches user space.",
+    "practical_example": "Configuring a production UFW firewall on Ubuntu via CLI:\n```bash\n# Default deny inbound, allow outbound\nsudo ufw default deny incoming\nsudo ufw default allow outgoing\n\n# Allow SSH and HTTPS only\nsudo ufw allow 22/tcp\nsudo ufw allow 443/tcp\n\n# Enable firewall\nsudo ufw enable\nsudo ufw status verbose\n```",
+    "real_world_use_case": "A cloud server running Nginx experiences 50,000 automated dictionary attacks on SSH daily. The administrator enables UFW allowing SSH only from the corporate VPN IP, installs `fail2ban`, and confirms SELinux blocks Nginx from reading files outside `/var/www` even if a web application vulnerability is exploited.",
+    "related_concepts": ["linux_permissions_and_ownership", "linux_ssh_and_remote_access", "linux_server_troubleshooting"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between DAC (Discretionary Access Control) and MAC (Mandatory Access Control) in Linux?",
+        "answer": "DAC (standard file permissions chmod/chown) allows file owners to grant whatever permissions they wish, meaning a compromised service running as root can access everything. MAC (SELinux/AppArmor) enforces centralized kernel policies; even if an attacker compromises a root process, SELinux restricts that process to its strict security context."
+      }
+    ],
+    "troubleshooting_guidance": "If a service crashes with permission errors even though file permissions are 777: Check SELinux audit logs using `sudo ausearch -m avc -ts recent` or test in Permissive mode using `sudo setenforce 0`.",
+    "patterns": [
+      "what is linux security best practices",
+      "how to configure ufw firewall in ubuntu",
+      "what is selinux in red hat linux",
+      "difference between selinux and apparmor",
+      "how does fail2ban protect linux servers"
+    ],
+    "responses": [
+      "### Linux Security Fundamentals (UFW, Firewalld, SELinux)\n\n**Definition**: Defense-in-depth security protecting the Linux kernel, open ports, and filesystem integrity.\n\n#### 1. Host Firewall (UFW on Ubuntu)\n```bash\nsudo ufw default deny incoming\nsudo ufw allow 22/tcp\nsudo ufw allow 443/tcp\nsudo ufw enable\n```\n\n#### 2. Mandatory Access Control (MAC)\n• **SELinux (RHEL)** & **AppArmor (Ubuntu)**: Enforce kernel-level guardrails. Even if root is compromised, processes cannot escape their security context.\n\n#### 3. Brute Force Protection\nInstall **`fail2ban`** to automatically ban malicious IPs attempting automated SSH password guessing."
+    ]
+  },
+  {
+    "tag": "linux_server_troubleshooting",
+    "domain": "linux",
+    "topic_name": "Linux Server Troubleshooting and Root Cause Analysis",
+    "difficulty_level": "advanced",
+    "definition": "A systematic, evidence-based methodology to diagnose, debug, and resolve Linux server issues across CPU spikes, memory exhaustion, disk bottlenecks, and service crashes.",
+    "detailed_explanation": "The 4 Pillars of Linux Server Health (USE Method: Utilization, Saturation, Errors):\n\n1. CPU Troubleshooting:\n• `uptime` / `w`: Check Load Average over 1, 5, and 15 minutes. (Load > total CPU cores indicates saturation).\n• `mpstat -P ALL 1` or `top`: Check `%usr`, `%sys`, and `%iowait`.\n• High `%iowait`: CPU is idle waiting on slow disk I/O, not compute bottleneck.\n\n2. Memory Troubleshooting:\n• `free -h`: Check `available` memory.\n• `vmstat 1`: Check `si` (swap in) and `so` (swap out). Active swapping indicates severe memory thrashing.\n• `dmesg -T | grep -i oom`: Detect if Linux Out-Of-Memory (OOM) Killer killed processes.\n\n3. Disk & Storage Troubleshooting:\n• `df -h` and `df -i`: Check capacity and inode exhaustion.\n• `iostat -xz 1`: Check `%util` on disk devices. Values near 100% mean disk bottleneck.\n\n4. Network Troubleshooting:\n• `ss -s`: Check total active sockets.\n• `dmesg | grep -i drop`: Check for network packet drops or SYN floods.",
+    "how_it_works": "When an outage occurs: (1) Run `uptime` to gauge severity. (2) Run `dmesg -T` and `journalctl -p err -b` for immediate crash evidence. (3) Inspect top resource consumers with `top -c` and `iostat`. (4) Isolate the offending PID and inspect its open files with `lsof -p <PID>`.",
+    "practical_example": "The 60-Second Linux Performance Diagnostic Checklist:\n```bash\nuptime\ndmesg -T | tail -n 20\nvmstat 1 5\nmpstat -P ALL 1 3\nfree -h\niostat -xz 1 3\ndf -h\n```",
+    "real_world_use_case": "A database server becomes sluggish. The sysadmin runs `vmstat 1`, notices `bi/bo` are high and `%iowait` is 75%, while CPU user space is only 10%. This proves the bottleneck is slow EBS storage throughput rather than insufficient CPU capacity.",
+    "related_concepts": ["linux_process_management", "linux_disk_and_memory", "linux_systemd_and_services"],
+    "interview_questions": [
+      {
+        "question": "What does a Load Average of 4.0 mean on a Linux server?",
+        "answer": "Load Average measures the average number of processes in a Runnable (R) state or waiting for disk I/O (D state). On a 4-core CPU, 4.0 means 100% utilization. On a 2-core CPU, 4.0 means severe overload with 2 processes constantly queued. On an 8-core CPU, 4.0 means 50% capacity utilization."
+      },
+      {
+        "question": "What is the Linux OOM Killer and how does it choose which process to terminate?",
+        "answer": "When physical RAM and swap are completely exhausted, the Out-Of-Memory (OOM) Killer activates to prevent kernel panic. It calculates an oom_score for every process based on memory consumed, runtime, and priority, sacrificing the highest-scoring rogue process."
+      }
+    ],
+    "troubleshooting_guidance": "If a server's Load Average is high but CPU utilization in `top` is low (under 10%): Inspect the `%wa` column in `top`. High I/O wait indicates processes are blocked waiting on slow disk or network storage.",
+    "patterns": [
+      "how to troubleshoot a linux server",
+      "how to diagnose high cpu usage in linux",
+      "what does load average mean in uptime",
+      "what is the oom killer in linux",
+      "why is iowait high in top"
+    ],
+    "responses": [
+      "### Linux Server Troubleshooting & Root Cause Analysis\n\n**Definition**: The standard diagnostic checklist to isolate CPU, memory, disk, and network bottlenecks.\n\n#### 1. The 60-Second Health Checklist\n```bash\nuptime              # Check 1, 5, 15 min load averages\nfree -h             # Check 'available' RAM and swap thrashing\ndf -h && df -i      # Check disk space & inode saturation\ndmesg -T | tail -20 # Check for OOM killer or hardware errors\ntop -c              # Sort by CPU (%) or Memory (Shift+M)\n```\n\n#### 2. Key Rule for Load Average\nCompare the Load Average to the **number of CPU cores** (`nproc`). Load 8.0 on a 4-core machine means the CPU is 200% saturated!"
+    ]
+  }
+]

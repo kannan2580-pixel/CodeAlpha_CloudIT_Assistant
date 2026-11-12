@@ -1,0 +1,13 @@
+# Core Web Framework
+Flask>=3.1.0,<4.0.0
+Werkzeug>=3.1.0,<4.0.0
+
+# Natural Language Processing & Machine Learning
+scikit-learn>=1.4.0,<2.0.0
+numpy>=1.26.0,<3.0.0
+
+# Optional Production WSGI Server & PDF Text Extraction
+# (The application runs seamlessly using built-in fallbacks if these are not installed)
+# waitress>=3.0.0          # Recommended for Windows production deployment
+# gunicorn>=22.0.0          # Recommended for Linux production deployment
+# pypdf>=4.0.0              # Optional advanced PDF parser (built-in fallback included)

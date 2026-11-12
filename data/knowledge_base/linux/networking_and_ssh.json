@@ -1,0 +1,69 @@
+[
+  {
+    "tag": "linux_ssh_and_remote_access",
+    "domain": "linux",
+    "topic_name": "SSH and Remote Access in Linux",
+    "difficulty_level": "intermediate",
+    "definition": "Secure Shell (SSH) is an encrypted cryptographic network protocol operating on TCP port 22 that provides secure remote login, command execution, and file transfer over untrusted networks.",
+    "detailed_explanation": "1. SSH Authentication Mechanics:\n• Public-Key Cryptography: Uses asymmetric key pairs. The Private Key (`id_ed25519` or `id_rsa`) stays strictly on your client machine with `chmod 600`. The Public Key (`id_ed25519.pub`) is copied to the remote server's `~/.ssh/authorized_keys` file.\n• Key Algorithms: Ed25519 is the modern industry standard (faster, smaller, and mathematically more secure than legacy 2048-bit RSA).\n\n2. Server Hardening (`/etc/ssh/sshd_config`):\n• `PermitRootLogin no`: Disables direct root login over SSH; forces admins to log in as named users and elevate via sudo.\n• `PasswordAuthentication no`: Disables password login entirely; prevents brute-force password dictionary attacks.\n• `PubkeyAuthentication yes`: Enforces cryptographic key-based authentication.\n• `Port 2222`: Optional port obfuscation to eliminate 95% of automated script kiddie bots.\n\n3. Remote File Transfer Tools:\n• `scp file.txt user@remote:/path/`: Secure copy over SSH.\n• `rsync -avzP src/ user@remote:/dst/`: Delta-transfer tool that copies only changed chunks of files with resume support, compression, and permission preservation.\n\n4. Client Configuration (`~/.ssh/config`):\n• Allows defining server aliases, identity files, and jump hosts (bastion servers).",
+    "how_it_works": "During the SSH handshake: (1) Client and server agree on symmetric encryption ciphers (e.g., chacha20-poly1305 or aes256-gcm) via Diffie-Hellman key exchange. (2) Server proves its identity using its Host Key (`/etc/ssh/ssh_host_*`). (3) Server issues a cryptographic challenge. Client signs it with its private key; server validates using the public key in `~/.ssh/authorized_keys`.",
+    "practical_example": "Setting up passwordless Ed25519 SSH and transferring files:\n```bash\n# 1. Generate modern Ed25519 key pair on client\nssh-keygen -t ed25519 -C \"admin@company.com\"\n\n# 2. Copy public key to remote server\nssh-copy-id -i ~/.ssh/id_ed25519.pub ubuntu@198.51.100.25\n\n# 3. Synchronize folder using rsync over SSH\nrsync -avzP -e ssh ./my-code/ ubuntu@198.51.100.25:/var/www/html/\n```",
+    "real_world_use_case": "A cloud architecture team configures all internal EC2 instances in private subnets with `PasswordAuthentication no`. Developers access production servers securely through an SSH Bastion Jump Host using `ProxyJump` defined in their local `~/.ssh/config` without exposing any internal port to the internet.",
+    "related_concepts": ["linux_permissions_and_ownership", "linux_networking_commands", "linux_security_fundamentals"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between scp and rsync?",
+        "answer": "scp blindly reads and copies the entire file across the network every time. rsync uses a remote delta algorithm to compare source and destination files, transferring only the bytes/blocks that changed, while supporting resume, progress metrics, and fine-grained exclusion rules."
+      },
+      {
+        "question": "What permissions must ~/.ssh and ~/.ssh/authorized_keys have on a Linux server?",
+        "answer": "~/.ssh must be permissions 700 (drwx------), and ~/.ssh/authorized_keys must be permissions 600 (-rw-------) owned by the target user. If the permissions are group-writable or world-readable, sshd strictly rejects the key for security."
+      }
+    ],
+    "troubleshooting_guidance": "If SSH connection fails with 'Permission denied (publickey)': (1) Run `ssh -vvv user@server` for verbose debugging. (2) Check target server's `~/.ssh` permissions (must be 700) and `authorized_keys` (must be 600). (3) Check local private key permissions (`chmod 600 id_rsa`). (4) Ensure the username matches the OS account (e.g., `ubuntu` for Ubuntu AMIs, `ec2-user` for Amazon Linux).",
+    "patterns": [
+      "how does ssh work in linux",
+      "how to generate ssh keys with ssh-keygen",
+      "how to harden ssh in sshd_config",
+      "difference between scp and rsync",
+      "how to fix ssh permission denied publickey error"
+    ],
+    "responses": [
+      "### SSH & Remote Access in Linux\n\n**Definition**: The encrypted protocol (TCP port 22) securing remote terminal management, command execution, and file transfer.\n\n#### 1. Key Authentication Setup\n```bash\n# Generate modern high-security key\nssh-keygen -t ed25519 -C \"ops@company.com\"\n# Copy public key to remote host\nssh-copy-id user@remote-ip\n```\n\n#### 2. Critical Server Hardening (`/etc/ssh/sshd_config`)\n• `PasswordAuthentication no`: Enforces key-only logins (stops brute-force bots).\n• `PermitRootLogin no`: Forces login as a regular user first, elevating via sudo.\n\n#### 3. Strict Permissions Requirement\n• `chmod 700 ~/.ssh`\n• `chmod 600 ~/.ssh/authorized_keys` and `~/.ssh/id_rsa`\n*Open permissions cause SSH to immediately reject connections!*"
+    ]
+  },
+  {
+    "tag": "linux_networking_commands",
+    "domain": "linux",
+    "topic_name": "Linux Networking Commands and Diagnostics",
+    "difficulty_level": "intermediate",
+    "definition": "A comprehensive set of modern command-line utilities used to inspect network interfaces, routing tables, active listening ports, DNS resolution, and packet flows.",
+    "detailed_explanation": "Modern Linux Network Toolset (iproute2 vs deprecated net-tools):\n\n1. Interface & IP Configuration:\n• `ip addr` (replaces `ifconfig`): Display IP addresses, MAC addresses, and interface link states.\n• `ip route` (replaces `route`): View the kernel IP routing table and default gateway.\n• `ip link set dev eth0 up/down`: Enable or disable network interfaces.\n\n2. Connectivity & Path Diagnostics:\n• `ping -c 4 8.8.8.8`: Test ICMP echo reachability and round-trip latency.\n• `traceroute <host>` / `mtr <host>`: Trace hop-by-hop network path and identify where packet drops occur.\n\n3. Port & Socket Inspection:\n• `ss -tulpn` (modern replacement for `netstat`): List all listening TCP/UDP sockets with process names and PIDs.\n• `lsof -i :80`: Find which process owns port 80.\n\n4. DNS & Web Testing:\n• `dig example.com` / `nslookup`: Query DNS records directly against nameservers.\n• `curl -Iv https://example.com`: Inspect HTTP headers, TLS handshake certificates, and return codes.\n• `tcpdump -i eth0 -n port 80`: Capture real-time packet headers for deep network protocol analysis.",
+    "how_it_works": "The modern `ip` and `ss` commands interface directly with the Linux kernel via Netlink sockets, providing instant, lockless network state reporting compared to the deprecated `net-tools` (`ifconfig`, `netstat`) which read and parsed legacy `/proc/net/` text files.",
+    "practical_example": "Essential sysadmin network troubleshooting toolkit:\n```bash\n# 1. Check IP and default gateway\nip addr show eth0\nip route show\n\n# 2. Check if a web server is actively listening on port 80 or 443\nsudo ss -tulpn | grep -E ':80|:443'\n\n# 3. Test HTTP status code and DNS resolution time\ncurl -o /dev/null -s -w 'HTTP: %{http_code} | Total: %{time_total}s\\n' https://api.github.com\n```",
+    "real_world_use_case": "A production web application reports '502 Bad Gateway'. The engineer runs `ss -tulpn | grep 5000` on the upstream server, discovers the Python backend crashed and is not listening, and uses `journalctl -u backend` to pinpoint the database connection error.",
+    "related_concepts": ["networking_tcp_ip", "networking_dns", "linux_server_troubleshooting"],
+    "interview_questions": [
+      {
+        "question": "Why is ss preferred over netstat in modern Linux administration?",
+        "answer": "netstat reads and parses large /proc/net/ files sequentially, causing noticeable CPU lag on servers with thousands of open connections. ss queries the kernel directly via Netlink sockets, making it orders of magnitude faster and memory-efficient."
+      },
+      {
+        "question": "How do you find out which process is using a specific port?",
+        "answer": "Run 'sudo ss -tulpn | grep :<port>' or 'sudo lsof -i :<port>'. The output displays the process name and PID owning the socket."
+      }
+    ],
+    "troubleshooting_guidance": "If a host cannot reach external web servers: (1) Run `ping 127.0.0.1` (verifies local TCP/IP stack). (2) Run `ip route` (verifies default gateway exists). (3) Run `ping <gateway_ip>` (verifies local LAN connectivity). (4) Run `ping 8.8.8.8` (verifies internet routing). (5) Run `dig google.com` (verifies DNS resolution).",
+    "patterns": [
+      "what are common linux networking commands",
+      "how to use ss and netstat to check listening ports",
+      "how to check ip address in linux with ip addr",
+      "how to troubleshoot network issues in linux",
+      "how to capture packets with tcpdump"
+    ],
+    "responses": [
+      "### Linux Networking Commands Cheat Sheet\n\n**Definition**: The modern `iproute2` and socket diagnostic toolkit for network troubleshooting.\n\n#### 1. Core Inspection Commands\n• **`ip addr`**: Show IP and MAC addresses (`ifconfig` is deprecated).\n• **`ip route`**: View kernel routing table and default gateway.\n• **`ss -tulpn`**: List all listening TCP/UDP ports and associated PIDs (`netstat` replacement).\n• **`curl -I https://site.com`**: Fetch HTTP headers and verify web server status.\n• **`dig domain.com`**: Query DNS records and authoritative nameservers.\n\n#### 2. Diagnostic Step-by-Step\n1. Check interface: `ip addr`\n2. Check gateway: `ip route`\n3. Test external reach: `ping -c 3 8.8.8.8`\n4. Test DNS: `dig google.com`"
+    ]
+  }
+]
+

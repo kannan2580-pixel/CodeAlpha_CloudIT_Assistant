@@ -1,0 +1,119 @@
+[
+  {
+    "tag": "troubleshoot_connection_timed_out",
+    "domain": "troubleshooting",
+    "topic_name": "Troubleshooting Network Connection Timed Out",
+    "difficulty_level": "intermediate",
+    "definition": "A systematic triage methodology to isolate and resolve TCP Connection Timed Out errors caused by packet drops, routing blackholes, firewall blocking, or conntrack table exhaustion.",
+    "detailed_explanation": "1. Root Cause Breakdown:\n• 'Connection Timed Out' (ETIMEDOUT): The client sent TCP SYN packets, but received neither a SYN-ACK nor an RST packet within the timeout window (typically 30-120 seconds). This confirms packets are being silently discarded somewhere along the route.\n• Contrast with 'Connection Refused' (ECONNREFUSED): Packets successfully reached the target host, but the operating system sent back a TCP RST packet because no socket was listening on the requested port.\n\n2. Common Failure Points:\n• Network / Security Filters: AWS Security Group or Network ACL blocking the inbound/outbound port; Linux `iptables` / `nftables` / `ufw` dropping packets silently (`-j DROP` instead of `-j REJECT`).\n• Routing and NAT: Missing default gateway, blackhole route, or asymmetrical routing where return packets take a different path that drops stateful sessions.\n• MTU / PMTU Blackhole: Jumbo frames (MTU 9000) sent across an intermediate router with MTU 1500 where ICMP 'Fragmentation Needed' (Type 3, Code 4) is blocked by a firewall.\n• Connection Tracking (Conntrack) Table Full: High-traffic servers drop incoming SYNs when `nf_conntrack` table is saturated (`net.netfilter.nf_conntrack_max`).",
+    "how_it_works": "1. Test port reachability with `nc -zv -w 5 <host> <port>`. 2. Trace the path with TCP SYN traceroute: `traceroute -T -p <port> <host>`. 3. Capture packets on both client and server with `tcpdump` to verify whether SYN packets reach the server and whether SYN-ACK packets are dispatched.",
+    "practical_example": "Diagnostic CLI commands to pinpoint connection timeouts:\n```bash\n# 1. Test specific port reachability with timeout\nnc -zv -w 5 198.51.100.25 443\n\n# 2. Perform TCP traceroute on the specific application port\ntraceroute -T -p 443 198.51.100.25\n\n# 3. Capture TCP SYN packets on the server\nsudo tcpdump -nn -i any \"tcp[tcpflags] & (tcp-syn) != 0 and port 443\"\n\n# 4. Check if kernel connection tracking table is exhausted\ncat /proc/sys/net/netfilter/nf_conntrack_count\ncat /proc/sys/net/netfilter/nf_conntrack_max\n```",
+    "real_world_use_case": "A payment microservice fails to process credit card transactions, logging 'Connection timed out to api.paymentgateway.com:443'. Ping succeeds because ICMP is allowed, but `traceroute -T -p 443` halts at an egress corporate firewall. The security team discovers a new firewall policy blocked outbound port 443 to external IPs without explicit whitelist entry.",
+    "related_concepts": ["networking_firewalls", "networking_tcp_and_udp", "networking_troubleshooting_methodology"],
+    "interview_questions": [
+      {
+        "question": "Why would ping (ICMP) succeed between two servers, but curl to port 443 fails with Connection Timed Out?",
+        "answer": "Ping uses ICMP Echo Request/Reply (Layer 3), while curl uses TCP on port 443 (Layer 4). Firewalls and cloud security groups evaluate protocol and port separately; an intermediate firewall or security group may permit ICMP while dropping TCP port 443 traffic."
+      }
+    ],
+    "troubleshooting_guidance": "Follow the 4-step timeout elimination: (1) Run `curl -Iv --connect-timeout 5 https://<host>`. (2) Run `traceroute -T -p <port> <host>` to identify the exact router hop dropping TCP packets. (3) Verify host firewall rules with `sudo iptables -L -n -v | grep DROP`. (4) Check dmesg for `nf_conntrack: table full, dropping packet`.",
+    "patterns": [
+      "how to troubleshoot connection timed out error",
+      "why am i getting connection timed out in networking",
+      "difference between connection refused and connection timed out",
+      "why does ping work but curl times out",
+      "how to debug tcp timeout using traceroute and tcpdump"
+    ],
+    "responses": [
+      "### Troubleshooting Network Connection Timed Out\n\n**Definition**: A systematic diagnostic flow to isolate and resolve dropped TCP connection attempts.\n\n#### 1. Why Timeouts Happen\n• **`Connection Timed Out`** means packets are **silently dropped** (no response received):\n  - **Firewall / Security Group**: Inbound or outbound rule is blocking the target port.\n  - **Routing Issue**: No route to destination or asymmetrical return route.\n  - **Conntrack Exhaustion**: High-traffic server kernel dropping packets (`nf_conntrack: table full`).\n• Contrast with **`Connection Refused`**: Destination host received the packet, but **no process is listening** on that port (sends back TCP RST).\n\n#### 2. Diagnostic Steps\n```bash\n# Test TCP port with timeout\nnc -zv -w 5 <target-ip> 443\n\n# Trace TCP path directly to the port\ntraceroute -T -p 443 <target-ip>\n\n# Check if server firewall drops packets\nsudo iptables -L -n -v | grep DROP\n```\n\n#### 3. Common Fixes\n• Open target port in AWS Security Group / local UFW firewall.\n• Check if corporate proxy requires HTTP proxy configuration (`export https_proxy=...`)."
+    ]
+  },
+  {
+    "tag": "troubleshoot_dns_resolution_failure",
+    "domain": "troubleshooting",
+    "topic_name": "Troubleshooting DNS Resolution Failures",
+    "difficulty_level": "intermediate",
+    "definition": "Diagnosing and fixing name resolution errors such as NXDOMAIN, SERVFAIL, Temporary failure in name resolution, and high latency DNS queries in Linux and cloud environments.",
+    "detailed_explanation": "1. Common DNS Error Codes & Meanings:\n• `NXDOMAIN` (Non-Existent Domain): The authoritative DNS server explicitly replied that the requested domain name does not exist. Usually caused by typos, missing DNS records, or querying the wrong zone.\n• `SERVFAIL` (Server Failure): The recursive DNS resolver encountered an error while trying to resolve the query. Common causes: DNSSEC validation failure, upstream authoritative servers unreachable, or misconfigured BIND/Unbound server.\n• `TIMEOUT` / `Temporary failure in name resolution`: The client could not reach the configured DNS server on UDP/TCP port 53. Common causes: invalid IP in `/etc/resolv.conf`, network down, or firewall blocking UDP/53.\n\n2. Linux DNS Resolution Stack:\n• Resolv.conf (`/etc/resolv.conf`): Contains `nameserver` IPs and `search` domains.\n• NSSwitch (`/etc/nsswitch.conf`): Controls lookup order (e.g., `hosts: files dns`).\n• Caching Resolver: `systemd-resolved` or `dnsmasq` sitting on `127.0.0.53:53`.\n• The Kubernetes `ndots:5` Pitfall: In Kubernetes pods, names with fewer than 5 dots are queried against internal search domains first, generating up to 4 unnecessary queries before hitting external DNS.",
+    "how_it_works": "Trace the recursive DNS chain using `dig +trace <domain>`. Test specific nameservers directly with `dig @<server> <domain>` to verify whether the issue is local resolver failure or upstream authoritative failure.",
+    "practical_example": "DNS diagnostic commands:\n```bash\n# 1. Direct query with short output\ndig api.github.com +short\n\n# 2. Trace the full DNS hierarchy from root servers\ndig +trace example.com\n\n# 3. Query public DNS directly to bypass local resolver\ndig @8.8.8.8 example.com +short\n\n# 4. Check systemd-resolved DNS servers and cache\nresolvectl status\nresolvectl flush-caches\n\n# 5. Inspect active DNS servers in Linux\ncat /etc/resolv.conf\n```",
+    "real_world_use_case": "A production microservice on Ubuntu suddenly fails to connect to external databases, logging 'Temporary failure in name resolution'. SRE investigates and finds `systemd-resolved` service had crashed after an uncontrolled OOM event. Running `sudo systemctl restart systemd-resolved` immediately restores DNS resolution across all applications.",
+    "related_concepts": ["networking_dns_and_dhcp", "networking_common_ports_and_protocols", "linux_networking_commands"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between NXDOMAIN and SERVFAIL in DNS troubleshooting?",
+        "answer": "NXDOMAIN means the authoritative nameserver successfully answered and verified that the domain does not exist. SERVFAIL means the recursive resolver failed to obtain an answer, often due to DNSSEC validation errors, network timeouts reaching upstream authoritative servers, or resolver misconfiguration."
+      }
+    ],
+    "troubleshooting_guidance": "Diagnostic checklist: (1) Check local `/etc/hosts` for stale overrides. (2) Check `/etc/resolv.conf` for valid `nameserver` entries. (3) Test external reachability with `dig @1.1.1.1 example.com`. If public DNS works but local fails, check `systemd-resolved` or restart it. (4) Flush DNS cache: `sudo resolvectl flush-caches`.",
+    "patterns": [
+      "how to troubleshoot dns resolution failure in linux",
+      "why am i getting temporary failure in name resolution",
+      "how to debug nxdomain and servfail errors",
+      "how to test dns using dig and nslookup",
+      "how to fix dns not working on ubuntu server"
+    ],
+    "responses": [
+      "### Troubleshooting DNS Resolution Failures\n\n**Definition**: The standard triage process to diagnose domain name lookup failures and resolver timeouts.\n\n#### 1. Deciphering the Error\n• **`NXDOMAIN`**: The domain **does not exist** according to authoritative records (typo or missing A record).\n• **`SERVFAIL`**: Upstream DNS failure, often due to **DNSSEC validation errors** or unreachable nameservers.\n• **`Temporary failure in name resolution`**: Cannot reach the DNS server configured in `/etc/resolv.conf` (port 53 blocked or local service down).\n\n#### 2. Diagnostic Commands\n```bash\n# Query public DNS directly to bypass local resolver\ndig @8.8.8.8 example.com +short\n\n# Trace the entire DNS delegation hierarchy\ndig +trace example.com\n\n# Check local resolver status (Ubuntu/Debian)\nresolvectl status\n\n# Flush DNS cache\nsudo resolvectl flush-caches\n```\n\n#### 3. Quick Fixes\n• If local fails but `8.8.8.8` works: Restart `systemd-resolved` (`sudo systemctl restart systemd-resolved`).\n• Verify `/etc/resolv.conf` has valid nameservers (`nameserver 8.8.8.8`)."
+    ]
+  },
+  {
+    "tag": "troubleshoot_website_unavailable",
+    "domain": "troubleshooting",
+    "topic_name": "Troubleshooting Website Unavailable",
+    "difficulty_level": "intermediate",
+    "definition": "A complete OSI-layer diagnostic workflow to identify why a website or web application is unreachable, broken, or returning errors to end users.",
+    "detailed_explanation": "1. Multi-Layer Triage Approach:\n• Layer 3/4 (Network Reachability): Can client connect to IP on port 80/443? Run `ping <domain>` and `nc -zv <domain> 443`. If timing out, inspect firewalls, security groups, and routing.\n• Layer 5/6 (TLS/SSL Handshake): Is the certificate valid, expired, or untrusted? Run `openssl s_client -connect <domain>:443 -servername <domain>`. Look for `Verify return code: 10 (certificate has expired)`.\n• Layer 7 (Web Server / Reverse Proxy): Is Nginx, Apache, or Caddy running? Run `systemctl status nginx` and inspect port bindings `ss -tulpn | grep -E ':80|:443'`.\n• Backend Application / Database: Is the web server returning 502/504 because backend Gunicorn, Node.js, or PHP-FPM process crashed or database connection pool is maxed out?\n\n2. Curl Diagnostic Metrics:\n• Use `curl -w` format variables to measure where latency or failure occurs: `time_namelookup`, `time_connect`, `time_appconnect` (SSL), `time_starttransfer` (TTFB), and `time_total`.",
+    "how_it_works": "Run `curl -Iv https://<domain>` to inspect the complete HTTP transaction, SSL handshake, status code, and headers. If it fails, trace backwards: DNS -> Firewall -> Web Server -> Backend App.",
+    "practical_example": "Essential commands to troubleshoot an unavailable website:\n```bash\n# 1. Verbose HTTP request with full SSL handshake info\ncurl -Iv https://example.com\n\n# 2. Check timing breakdown (DNS, TCP, TLS, TTFB)\ncurl -s -w \"DNS: %{time_namelookup}s | TCP: %{time_connect}s | TLS: %{time_appconnect}s | TTFB: %{time_starttransfer}s | Total: %{time_total}s\\n\" -o /dev/null https://example.com\n\n# 3. Check SSL certificate expiration directly\nopenssl s_client -connect example.com:443 -servername example.com </dev/null 2>/dev/null | openssl x509 -noout -dates\n\n# 4. Verify web server process and open ports on host\nsudo systemctl status nginx\nsudo ss -tulpn | grep -E ':80|:443'\n\n# 5. Check web server error logs\nsudo tail -n 50 /var/log/nginx/error.log\n```",
+    "real_world_use_case": "An e-commerce site is down on a Monday morning with browser error 'This site can’t provide a secure connection'. Running `openssl s_client` reveals the Let's Encrypt SSL certificate expired at midnight because a cron job for `certbot renew` had failed due to a port 80 challenge conflict. Renewing the cert and reloading Nginx immediately restores the website.",
+    "related_concepts": ["networking_http_and_https", "troubleshoot_http_502_503_errors", "aws_load_balancers"],
+    "interview_questions": [
+      {
+        "question": "Walk me through how you would troubleshoot a website that is reported completely down by customers.",
+        "answer": "1. Replicate: Run `curl -Iv https://domain.com` to observe HTTP status code or connection error. 2. DNS: Check if domain resolves to the correct IP. 3. Network: Check if ports 80/443 are reachable via netcat. 4. SSL: Check certificate validity and expiration using openssl. 5. Server: SSH into server, check web server status (nginx/apache) and listening ports. 6. Logs: Inspect `/var/log/nginx/error.log` and application logs for crashes or upstream connection errors."
+      }
+    ],
+    "troubleshooting_guidance": "Use the Bottom-Up Protocol Check: (1) Does DNS resolve? (`dig domain.com`). (2) Can you establish a TCP connection? (`nc -zv domain.com 443`). (3) Does TLS handshake complete? (`openssl s_client`). (4) What HTTP status code is returned? (200, 403, 500, 502). (5) Check reverse proxy and backend error logs.",
+    "patterns": [
+      "how to troubleshoot website unavailable or site down",
+      "why is my website not loading",
+      "how to debug site can't be reached error",
+      "how to check why web server is not responding",
+      "steps to troubleshoot website down in linux"
+    ],
+    "responses": [
+      "### Troubleshooting Website Unavailable\n\n**Definition**: The comprehensive diagnostic procedure to identify and restore an unreachable website.\n\n#### 1. Layer-by-Layer Checklist\n• **DNS Check**: Does `dig domain.com +short` return the correct server/load balancer IP?\n• **Network Check**: Is port 443 open? Run `nc -zv domain.com 443`.\n• **SSL Check**: Has the TLS certificate expired? Run `openssl s_client -connect domain.com:443 -servername domain.com`.\n• **Server Daemon**: Is Nginx/Apache running? Check `sudo systemctl status nginx`.\n• **Backend Application**: Is Node.js/Python running? Check backend logs for crashes.\n\n#### 2. Diagnostic Command\n```bash\n# Inspect full HTTP transaction, headers, and SSL details\ncurl -Iv https://yourdomain.com\n\n# Check web server error logs for immediate failure clues\nsudo tail -n 50 /var/log/nginx/error.log\n```\n\n#### 3. Common Remedies\n• Restart stopped web daemon: `sudo systemctl restart nginx`.\n• Open firewall ports: `sudo ufw allow 'Nginx Full'` or update AWS Security Group.\n• Renew expired SSL certificates: `sudo certbot renew && sudo systemctl reload nginx`."
+    ]
+  },
+  {
+    "tag": "troubleshoot_http_502_503_errors",
+    "domain": "troubleshooting",
+    "topic_name": "Troubleshooting HTTP 502 and 503 Errors",
+    "difficulty_level": "intermediate",
+    "definition": "Diagnosing and fixing HTTP 502 Bad Gateway and HTTP 503 Service Unavailable errors across reverse proxies, load balancers, and backend application servers.",
+    "detailed_explanation": "1. HTTP 502 Bad Gateway vs HTTP 503 Service Unavailable:\n• **HTTP 502 Bad Gateway**: The reverse proxy or load balancer (Nginx, HAProxy, AWS ALB) acted as a gateway and received an invalid or abrupt response from the upstream application server (Gunicorn, Node.js, PHP-FPM, Tomcat). Common causes: upstream application process crashed, upstream socket closed unexpectedly, backend returned corrupt HTTP headers, or upstream buffer overflow (`proxy_buffer_size`).\n• **HTTP 503 Service Unavailable**: The server is temporarily unable to handle the request. Common causes: upstream server worker pools are completely exhausted; the application is undergoing scheduled maintenance; all backend targets in a Load Balancer Target Group failed their health checks (TargetGroup.UnhealthyTargets); or rate limiting is throttling requests.\n\n2. Key Differences in Troubleshooting:\n• For 502: Focus on upstream application process crashes, segmentation faults, OOM kills, and socket communication errors.\n• For 503: Focus on capacity saturation, worker pool exhaustion, CPU/memory throttling, and load balancer target health status.",
+    "how_it_works": "1. Inspect the reverse proxy error log (`/var/log/nginx/error.log`). 2. If it logs `Connection refused`, backend service is stopped. If `Prematurely closed connection`, backend worker crashed while processing. 3. Test backend directly: `curl -I http://127.0.0.1:8000/health`. 4. For ALB 503: Check AWS CloudWatch TargetGroup `HealthyHostCount`.",
+    "practical_example": "Diagnostic CLI steps for 502/503 errors:\n```bash\n# 1. Inspect Nginx reverse proxy error log for exact upstream message\nsudo tail -n 50 /var/log/nginx/error.log\n\n# 2. Test backend application port directly on localhost\ncurl -Iv http://127.0.0.1:8000/api/health\n\n# 3. Check if backend service crashed or restarted\nsudo systemctl status gunicorn\njournalctl -u gunicorn -n 50 --no-pager\n\n# 4. Check for Linux OOM (Out Of Memory) killer terminating backend workers\nsudo dmesg -T | grep -i oom-killer\n\n# 5. Check socket backlog or connection queues\nss -lnt '( sport = :8000 )'\n```",
+    "real_world_use_case": "During a flash sale, an e-commerce platform starts returning HTTP 502 Bad Gateway on checkout. Nginx logs reveal `upstream prematurely closed connection while reading response header from upstream`. SRE checks `dmesg` and discovers the Linux kernel OOM-killer terminated Python Gunicorn workers because PDF invoice generation consumed all RAM. Tuning Gunicorn `--workers` and `--max-requests` plus adding server RAM resolves the 502 crashes.",
+    "related_concepts": ["networking_http_and_https", "aws_load_balancers", "troubleshoot_linux_high_cpu_usage", "troubleshoot_memory_utilization_issues"],
+    "interview_questions": [
+      {
+        "question": "What is the technical root cause difference between an HTTP 502 Bad Gateway and an HTTP 504 Gateway Timeout?",
+        "answer": "HTTP 502 indicates the proxy received an immediate invalid, malformed, or TCP RST response from the upstream server (e.g., process crashed or connection refused). HTTP 504 indicates the upstream server was reached, but failed to return a response before the gateway's timeout timer (e.g., proxy_read_timeout) expired."
+      }
+    ],
+    "troubleshooting_guidance": "Follow the 3-step upstream diagnosis: (1) Look at the exact upstream error in `/var/log/nginx/error.log` (e.g., `111: Connection refused` vs `110: Connection timed out`). (2) If connection refused, check if backend daemon is running (`systemctl status <app>`). (3) If 503 on AWS ALB, verify Target Group health checks in AWS Console; if all instances are Unhealthy, ALB returns 503 immediately.",
+    "patterns": [
+      "how to troubleshoot http 502 bad gateway error",
+      "difference between 502 bad gateway and 503 service unavailable",
+      "why is nginx returning 502 bad gateway",
+      "how to fix 503 service unavailable on aws alb",
+      "how to debug upstream prematurely closed connection in nginx"
+    ],
+    "responses": [
+      "### Troubleshooting HTTP 502 Bad Gateway & 503 Service Unavailable\n\n**Definition**: Triage procedures to fix proxy-to-backend communication drops and capacity exhaustion.\n\n#### 1. HTTP 502 Bad Gateway (Upstream Crashed / Refused)\n• **Meaning**: The reverse proxy (Nginx/ALB) tried to reach the backend app (Python/Node/Java), but the backend crashed, closed the connection abruptly, or was not running.\n• **Diagnosis**:\n  - Check Nginx log: `sudo tail -n 50 /var/log/nginx/error.log`\n  - If log says `111: Connection refused`: Backend application service is **stopped**.\n  - If log says `upstream prematurely closed connection`: Backend **crashed or ran out of memory (OOM)** while processing.\n\n#### 2. HTTP 503 Service Unavailable (Capacity Overload / Unhealthy Targets)\n• **Meaning**: No server is currently available to service the request.\n• **Diagnosis**:\n  - On AWS ALB: All instances in the **Target Group failed health checks** (`HealthyHostCount = 0`).\n  - On Linux: Worker pools or thread connections are **100% saturated**.\n\n#### 3. Quick Fixes\n• Restart backend app: `sudo systemctl restart gunicorn` (or Node/Java service).\n• Check kernel OOM killer: `sudo dmesg -T | grep -i oom`.\n• Fix ALB health checks: Verify backend returns `HTTP 200` on the health check path."
+    ]
+  }
+]
+

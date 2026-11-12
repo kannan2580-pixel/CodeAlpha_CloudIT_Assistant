@@ -1,0 +1,95 @@
+[
+  {
+    "tag": "networking_fundamentals",
+    "domain": "networking",
+    "topic_name": "Computer Networking Fundamentals",
+    "difficulty_level": "beginner",
+    "definition": "Computer networking is the interconnection of multiple computing devices (nodes) using physical media or wireless signals to share data, resources, and services.",
+    "detailed_explanation": "1. Network Scales & Geographies:\n• LAN (Local Area Network): High-speed network covering a small physical area (home, office building, data center rack).\n• WAN (Wide Area Network): Telecommunications network spanning large geographic distances, connecting multiple LANs across cities or countries (the Internet is the largest WAN).\n• MAN (Metropolitan Area Network): Spans a city or university campus.\n\n2. Network Topologies:\n• Star: All nodes connect to a central switch or hub (most common in modern Ethernet LANs).\n• Mesh: Every node connects to multiple other nodes (high redundancy; used in WAN backbones).\n\n3. Key Performance Metrics:\n• Bandwidth: Maximum data transfer capacity of a link (measured in bps, Mbps, Gbps).\n• Throughput: The actual rate of successful data delivery over a link in real-world conditions.\n• Latency: Round-trip time (RTT) for a packet to travel from source to destination (measured in milliseconds).\n• Packet Loss: Percentage of packets transmitted that fail to reach their destination.",
+    "how_it_works": "Applications generate data, which the operating system breaks down into smaller chunks called packets. Each packet receives headers containing source/destination addresses, traverses routers and switches across physical links (copper Cat6, fiber optic cables, or Wi-Fi radio frequencies), and is reassembled at the destination.",
+    "practical_example": "Testing network latency and packet loss to a remote host:\n```bash\nping -c 10 1.1.1.1\n# 10 packets transmitted, 10 received, 0% packet loss, time 9012ms\n# rtt min/avg/max/mdev = 12.145/14.321/18.902/1.854 ms\n```",
+    "real_world_use_case": "A global enterprise deploys local LANs in each branch office, interconnects them over a high-bandwidth SD-WAN backbone, and monitors latency and throughput to guarantee crystal-clear VoIP and video conferencing.",
+    "related_concepts": ["networking_osi_model", "networking_tcp_ip_model", "networking_ipv4_and_ipv6"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between Bandwidth and Throughput?",
+        "answer": "Bandwidth is the theoretical maximum data capacity of a network pipe (e.g., a 1 Gbps fiber link). Throughput is the actual volume of payload data successfully transmitted and acknowledged per second, which is always lower due to protocol overhead, latency, packet loss, and network congestion."
+      }
+    ],
+    "troubleshooting_guidance": "If a user reports 'the network is slow': Run `ping` to measure latency and check for packet loss. Run `traceroute` or `mtr` to locate which network hop introduces delay, and run `iperf3` to measure raw TCP throughput.",
+    "patterns": [
+      "what are computer networking fundamentals",
+      "difference between lan wan and man in networking",
+      "difference between bandwidth and throughput",
+      "what is network latency and packet loss",
+      "explain basic networking concepts"
+    ],
+    "responses": [
+      "### Computer Networking Fundamentals\n\n**Definition**: The interconnection of computers, routers, and switches to exchange data packets reliably over physical and wireless media.\n\n#### 1. Network Classifications\n• **LAN (Local Area Network)**: High-speed, local footprint (office, home, server rack).\n• **WAN (Wide Area Network)**: Spans cities, nations, and continents (the **Internet** is a global WAN).\n\n#### 2. Key Metrics\n• **Bandwidth**: Theoretical maximum capacity of a network link (e.g., 10 Gbps).\n• **Throughput**: Actual payload delivered per second under real-world conditions.\n• **Latency**: The time (in milliseconds) a packet takes to reach its destination.\n• **Packet Loss**: Percentage of data packets dropped during transit."
+    ]
+  },
+  {
+    "tag": "networking_osi_model",
+    "domain": "networking",
+    "topic_name": "The OSI 7-Layer Model",
+    "difficulty_level": "intermediate",
+    "definition": "The Open Systems Interconnection (OSI) reference model is a conceptual 7-layer framework that standardizes the communication functions of telecommunication and computing systems.",
+    "detailed_explanation": "The 7 OSI Layers (From Top to Bottom):\n\n7. Application Layer (Layer 7): Human-computer interaction and network services (HTTP, HTTPS, DNS, SSH, FTP, SMTP).\n6. Presentation Layer (Layer 6): Data representation, syntax translation, compression, and encryption/decryption (TLS, SSL, JSON, ASCII, JPEG).\n5. Session Layer (Layer 5): Establishes, manages, and terminates communication sessions between applications (RPC, NetBIOS, PPTP).\n4. Transport Layer (Layer 4): End-to-end data delivery, error recovery, flow control, and port segmentation (TCP, UDP). Data unit: **Segment** (TCP) or **Datagram** (UDP).\n3. Network Layer (Layer 3): Logical addressing, routing, and path selection across interconnected networks (IPv4, IPv6, ICMP, IPsec, Routers). Data unit: **Packet**.\n2. Data Link Layer (Layer 2): Physical addressing, error detection, media access control (MAC addresses, Ethernet 802.3, Wi-Fi 802.11, Switches, ARP). Data unit: **Frame**.\n1. Physical Layer (Layer 1): Transmission and reception of raw unstructured bit streams over physical media (cables, fiber optics, radio frequencies, hubs, repeaters). Data unit: **Bit**.\n\nMnemonic to remember:\n• Top to Bottom: **A**ll **P**eople **S**eem **T**o **N**eed **D**ata **P**rocessing\n• Bottom to Top: **P**lease **D**o **N**ot **T**hrow **S**ausage **P**izza **A**way",
+    "how_it_works": "Encapsulation & Decapsulation:\n• Sender (Top $\\rightarrow$ Down): Application payload is encapsulated with headers at Layer 4 (Ports), Layer 3 (IP addresses), Layer 2 (MAC addresses), and serialized to Bits at Layer 1.\n• Receiver (Bottom $\\rightarrow$ Up): Physical bits are received, Layer 2 checks MAC, Layer 3 checks IP, Layer 4 checks Port, and the raw payload reaches the application.",
+    "practical_example": "Mapping network protocols and diagnostic tools to OSI layers:\n```text\nLayer 7 (Application): curl https://api.com\nLayer 4 (Transport):   ss -tulpn (TCP/UDP Ports)\nLayer 3 (Network):     ping 192.168.1.1 (IP/ICMP)\nLayer 2 (Data Link):   ip link show / arp -a (MAC Addresses)\nLayer 1 (Physical):    ethtool eth0 (Link Speed & Duplex)\n```",
+    "real_world_use_case": "Network engineers use the OSI model to systematically troubleshoot outages from bottom to top: (1) Is the cable plugged in? (Layer 1). (2) Is the link light on and MAC detected? (Layer 2). (3) Can we ping the IP? (Layer 3). (4) Is the port open? (Layer 4). (5) Is the web server returning 200 OK? (Layer 7).",
+    "related_concepts": ["networking_tcp_ip_model", "networking_tcp_and_udp", "networking_routing_and_switching"],
+    "interview_questions": [
+      {
+        "question": "What are the Protocol Data Units (PDUs) for OSI Layers 1, 2, 3, and 4?",
+        "answer": "Layer 1 (Physical) = Bit. Layer 2 (Data Link) = Frame. Layer 3 (Network) = Packet. Layer 4 (Transport) = Segment (for TCP) or Datagram (for UDP)."
+      },
+      {
+        "question": "What is the difference between Layer 2 (Data Link) and Layer 3 (Network)?",
+        "answer": "Layer 2 uses physical hardware MAC addresses to switch frames within a single local network segment. Layer 3 uses logical IP addresses to route packets across multiple different networks and across the global internet."
+      }
+    ],
+    "troubleshooting_guidance": "Always troubleshoot using the OSI 'Bottom-Up' approach: verify Layer 1 physical link, Layer 2 local ARP resolution, Layer 3 IP reachability, Layer 4 port listening status, and Layer 7 HTTP status codes.",
+    "patterns": [
+      "what is the osi model",
+      "explain the 7 layers of the osi model",
+      "what are the protocol data units pdus in the osi model",
+      "difference between layer 2 and layer 3 in networking",
+      "how does encapsulation and decapsulation work in osi",
+      "tell me about osi 7 layers"
+    ],
+    "responses": [
+      "### The OSI 7-Layer Reference Model\n\n**Definition**: The standard conceptual framework explaining how network protocols interact across 7 modular layers.\n\n#### 1. The 7 Layers & Protocol Data Units (PDUs)\n• **Layer 7 (Application)**: HTTP, HTTPS, SSH, DNS. *(Data)*\n• **Layer 6 (Presentation)**: TLS/SSL encryption, JSON, compression. *(Data)*\n• **Layer 5 (Session)**: RPC, connection sessions. *(Data)*\n• **Layer 4 (Transport)**: TCP, UDP, port numbers. *(**Segment / Datagram**)*\n• **Layer 3 (Network)**: IP addresses, routers, ICMP. *(**Packet**)*\n• **Layer 2 (Data Link)**: MAC addresses, switches, ARP. *(**Frame**)*\n• **Layer 1 (Physical)**: Fiber cables, Cat6, NIC transceivers. *(**Bits**)*\n\n#### 2. Mnemonic to Remember\n**A**ll **P**eople **S**eem **T**o **N**eed **D**ata **P**rocessing (Layers 7 down to 1)."
+    ]
+  },
+  {
+    "tag": "networking_tcp_ip_model",
+    "domain": "networking",
+    "topic_name": "The TCP/IP 4-Layer Model vs OSI Model",
+    "difficulty_level": "intermediate",
+    "definition": "The TCP/IP model (also known as the Internet Protocol Suite) is the practical, 4-layer architectural model that powers the global internet and modern computer operating systems.",
+    "detailed_explanation": "The 4 Layers of the TCP/IP Model:\n\n1. Application Layer (Corresponds to OSI Layers 5, 6, 7):\n• Handles high-level protocols, user representation, encoding, and dialogue control (HTTP, HTTPS, DNS, SSH, SMTP, FTP).\n\n2. Transport Layer (Corresponds to OSI Layer 4):\n• Provides end-to-end communication services. Controls reliability, flow control, and multiplexing using Port numbers (TCP, UDP).\n\n3. Internet Layer (Corresponds to OSI Layer 3):\n• Handles logical addressing, packet creation, and routing across internetworks (IPv4, IPv6, ICMP, ARP).\n\n4. Network Access / Link Layer (Corresponds to OSI Layers 1 & 2):\n• Governs physical transmission and local hardware framing (Ethernet, Wi-Fi, MAC addresses, physical media).\n\nOSI vs TCP/IP Comparison:\n• OSI is a theoretical, conceptual reference model developed by ISO.\n• TCP/IP is the practical, protocol-driven model implemented in actual operating system kernels (Linux, Windows, macOS).",
+    "how_it_works": "When an HTTP request is made: The Application layer constructs the HTTP payload. The Transport layer attaches a TCP header with source and destination ports. The Internet layer attaches source and destination IP addresses. The Network Access layer wraps the packet in an Ethernet frame with source and destination MAC addresses and transmits the bits.",
+    "practical_example": "Inspecting TCP/IP stack layers in Linux:\n```bash\n# Internet Layer: View IP routing\nip route\n\n# Transport Layer: View open TCP listening sockets\nss -tulpn\n\n# Application Layer: Perform HTTP request\ncurl -I https://www.google.com\n```",
+    "real_world_use_case": "Every web browser, smartphone, container engine, and cloud server on the planet communicates using the standardized 4-layer TCP/IP protocol suite to route packets worldwide across heterogeneous hardware.",
+    "related_concepts": ["networking_osi_model", "networking_tcp_and_udp", "networking_ipv4_and_ipv6"],
+    "interview_questions": [
+      {
+        "question": "How do the layers of the TCP/IP model map to the OSI model?",
+        "answer": "TCP/IP Application Layer maps to OSI Layers 5, 6, and 7 (Session, Presentation, Application). TCP/IP Transport Layer maps to OSI Layer 4. TCP/IP Internet Layer maps to OSI Layer 3 (Network). TCP/IP Network Access Layer maps to OSI Layers 1 and 2 (Physical and Data Link)."
+      }
+    ],
+    "troubleshooting_guidance": "When isolating network failures in cloud environments, map the issue to TCP/IP layers: Network Access layer (ENI attachment), Internet layer (VPC route table), Transport layer (Security Group ports), Application layer (HTTP 502 upstream errors).",
+    "patterns": [
+      "what is the tcp ip model",
+      "difference between osi model and tcp ip model",
+      "what are the 4 layers of tcp ip",
+      "how does the internet protocol suite work",
+      "compare osi and tcp ip layers"
+    ],
+    "responses": [
+      "### The TCP/IP 4-Layer Model\n\n**Definition**: The real-world, operational protocol suite that powers the global internet and operating system network stacks.\n\n#### 1. The 4 Layers & OSI Mapping\n1. **Application Layer** (Maps to OSI 7, 6, 5): HTTP, HTTPS, SSH, DNS.\n2. **Transport Layer** (Maps to OSI 4): TCP (reliable stream) & UDP (fast datagrams).\n3. **Internet Layer** (Maps to OSI 3): IPv4, IPv6, ICMP, Routing.\n4. **Network Access / Link Layer** (Maps to OSI 2 & 1): Ethernet, Wi-Fi, MAC framing, physical cables.\n\n#### 2. Practical Difference\nOSI is a **theoretical conceptual model**; TCP/IP is the **actual software implementation** running inside the Linux kernel."
+    ]
+  }
+]
+

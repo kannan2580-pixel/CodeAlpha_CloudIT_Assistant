@@ -1,0 +1,135 @@
+[
+  {
+    "tag": "devops_docker_architecture",
+    "domain": "devops",
+    "topic_name": "Docker Architecture and Container Engine",
+    "difficulty_level": "intermediate",
+    "definition": "Docker is an open-source platform that uses OS-level virtualization to package, ship, and run distributed applications in lightweight, isolated software containers.",
+    "detailed_explanation": "1. Docker Engine Architecture:\n• Client-Server Architecture: The Docker Client (`docker` CLI) communicates with the Docker Daemon (`dockerd`) over a local UNIX socket (`/var/run/docker.sock`) or remote REST API.\n• Docker Daemon (`dockerd`): Manages container objects, images, volumes, and networks.\n• containerd: Industry-standard core container runtime managing image transfer and execution.\n• runc: Low-level OCI-compliant (Open Container Initiative) runtime that directly interfaces with the Linux kernel to create namespaces and cgroups.\n• Docker Registry (Docker Hub, AWS ECR): Centralized storage service for hosting, tagging, and distributing container images.\n\n2. Containers vs Virtual Machines (VMs):\n• Virtual Machines: Virtualize physical hardware using a Hypervisor (Type 1 or Type 2). Each VM runs a full guest operating system (GBs in size, minutes to boot).\n• Docker Containers: Share the host Linux kernel and isolate processes using kernel **Namespaces** (PID, NET, MNT, IPC, UTS) and **Control Groups (cgroups)** for resource limiting (MBs in size, milliseconds to boot).",
+    "how_it_works": "When you execute `docker run -d -p 80:80 nginx`: (1) Docker client sends a REST API call to `/var/run/docker.sock`. (2) `dockerd` checks local image cache; if missing, pulls layers from Docker Hub. (3) `dockerd` delegates to `containerd` and `runc`. (4) `runc` creates Linux namespaces (isolating networking and process tree) and cgroups (limiting CPU/RAM), attaches an overlay filesystem layer, and executes the container entrypoint.",
+    "practical_example": "Inspecting Docker daemon and container resource consumption:\n```bash\n# Check Docker system info and storage driver\ndocker info\n\n# Real-time resource usage of running containers\ndocker stats --no-stream\n```",
+    "real_world_use_case": "A software enterprise eliminates the 'it works on my machine' syndrome by packaging microservices into Docker containers. Developers run identical container environments on macOS laptops, CI build servers, and production Kubernetes clusters.",
+    "related_concepts": ["devops_images_and_containers", "devops_dockerfile_and_compose", "devops_kubernetes_fundamentals"],
+    "interview_questions": [
+      {
+        "question": "What is the primary difference between a Docker Container and a Virtual Machine?",
+        "answer": "A Virtual Machine virtualizes physical hardware and runs a complete, heavy guest operating system with its own kernel. A Docker container shares the host OS kernel and isolates processes using Linux namespaces and cgroups, making containers lightweight (megabytes vs gigabytes) and bootable in milliseconds."
+      },
+      {
+        "question": "What Linux kernel features make Docker containers possible?",
+        "answer": "1. Namespaces (provide isolation: PID for processes, NET for networking, MNT for filesystems, USER for UIDs). 2. Cgroups / Control Groups (enforce resource limits: CPU, RAM, and I/O caps). 3. Union Filesystems / OverlayFS (layered, copy-on-write storage)."
+      }
+    ],
+    "troubleshooting_guidance": "If running `docker ps` returns 'Cannot connect to the Docker daemon': Ensure the daemon is running (`sudo systemctl status docker`), and ensure your user is added to the docker group (`sudo usermod -aG docker $USER`) to access `/var/run/docker.sock`.",
+    "patterns": [
+      "what is docker architecture",
+      "difference between docker containers and virtual machines",
+      "how does the docker daemon work with containerd",
+      "what are linux namespaces and cgroups in docker",
+      "how does docker run command work under the hood"
+    ],
+    "responses": [
+      "### Docker Architecture & Containerization\n\n**Definition**: The platform that uses Linux kernel virtualization to run applications inside lightweight, isolated containers.\n\n#### 1. Core Architecture Components\n• **Docker Client**: Terminal CLI (`docker`) communicating via `/var/run/docker.sock`.\n• **Docker Daemon (`dockerd`)**: Manages images, networks, and storage.\n• **containerd & runc**: Low-level OCI container runtimes executing containers.\n• **Registry (Docker Hub / ECR)**: Cloud libraries holding container images.\n\n#### 2. Containers vs VMs\n• **VM**: Virtualizes **hardware** (runs a full guest OS with separate kernel; heavy).\n• **Container**: Virtualizes the **operating system** (shares the host Linux kernel using **Namespaces** for isolation and **cgroups** for CPU/RAM limits; fast & lightweight)."
+    ]
+  },
+  {
+    "tag": "devops_images_and_containers",
+    "domain": "devops",
+    "topic_name": "Docker Images, Containers, and Layer Caching",
+    "difficulty_level": "intermediate",
+    "definition": "A Docker Image is an immutable, read-only template composed of stacked filesystem layers, while a Docker Container is a runnable, isolated instance of an image with a thin read-write layer on top.",
+    "detailed_explanation": "1. Layered Architecture (UnionFS / OverlayFS):\n• Every instruction in a Dockerfile (`FROM`, `RUN`, `COPY`) creates an immutable, read-only layer.\n• Layers are cached globally on the host based on their cryptographic SHA-256 hash.\n• If an earlier layer has not changed, Docker reuses the cached layer instantly, drastically accelerating build times.\n\n2. Copy-on-Write (CoW) Strategy:\n• When a container is launched from an image, Docker adds a thin, ephemeral **Read-Write container layer** on top of the immutable image layers.\n• If a process modifies an existing file, Docker copies the file up from the read-only layer to the writable layer before modifying it.\n\n3. Container Lifecycle Commands:\n• `docker run`: Create and start a container.\n• `docker stop`: Send SIGTERM, followed by SIGKILL after 10s.\n• `docker rm`: Remove a stopped container.\n• `docker rmi`: Remove an image from local cache.\n• `docker exec -it <container> /bin/bash`: Open an interactive shell inside a running container.",
+    "how_it_works": "The Overlay2 storage driver combines lower read-only image layers (`lowerdir`) and the upper writable container layer (`upperdir`) into a unified mount point (`merged`), presenting a seamless single filesystem to the containerized application.",
+    "practical_example": "Essential Docker image and container management workflow:\n```bash\n# 1. Pull and run detached container with port forwarding\ndocker run -d --name my-nginx -p 8080:80 nginx:alpine\n\n# 2. View running containers\ndocker ps\n\n# 3. View container logs\ndocker logs --tail 50 my-nginx\n\n# 4. Clean up stopped containers and unused images\ndocker system prune -af\n```",
+    "real_world_use_case": "A continuous delivery pipeline builds a microservice image, tags it with the Git commit hash (`myapp:abc1234`), pushes it to AWS ECR, and pulls it down onto production servers in under 4 seconds because 95% of the base OS and dependency layers are already cached locally.",
+    "related_concepts": ["devops_docker_architecture", "devops_dockerfile_and_compose", "devops_container_networking_and_volumes"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between a Docker Image and a Docker Container?",
+        "answer": "A Docker Image is an immutable, read-only blueprint composed of stacked filesystem layers defining the application, libraries, and binaries. A Docker Container is a live, running instance of an image with a thin, writable container layer added on top."
+      },
+      {
+        "question": "How does Docker layer caching work and how should you order Dockerfile commands?",
+        "answer": "Docker caches each build step. If a layer's instructions and files haven't changed, Docker reuses the cached layer. You should order Dockerfile instructions from least frequently changing (e.g., OS base image, package installs) to most frequently changing (source code copy) to maximize cache reuse."
+      }
+    ],
+    "troubleshooting_guidance": "If a Docker build rebuilds everything from scratch on every run: Check your `.dockerignore` file. If local temporary files, `.git`, or logs change frequently and are copied via `COPY . .`, they invalidate Docker's layer cache on every build.",
+    "patterns": [
+      "difference between docker image and container",
+      "how does docker layer caching work in unionfs",
+      "what is copy on write in docker",
+      "how to enter a running docker container with exec",
+      "how to clean up unused docker images with prune"
+    ],
+    "responses": [
+      "### Docker Images vs Containers & Layer Caching\n\n**Definition**: **Image** = Immutable read-only blueprint; **Container** = Live running process with a writable layer on top.\n\n#### 1. The Layered Filesystem (Overlay2)\n• Every command in a Dockerfile creates an immutable layer.\n• **Copy-on-Write (CoW)**: Image layers remain pristine; modifications are written to a thin **top writable layer**.\n• **Layer Caching**: Place commands that change rarely (installing packages) at the top, and code that changes often (`COPY . .`) at the bottom to speed up builds.\n\n#### 2. Essential CLI Commands\n• `docker run -d -p 80:80 <image>`: Run in background with port mapping.\n• `docker exec -it <id> sh`: Open terminal inside container.\n• `docker system prune -af`: Wipe all dead containers, networks, and unused images."
+    ]
+  },
+  {
+    "tag": "devops_dockerfile_and_compose",
+    "domain": "devops",
+    "topic_name": "Dockerfile Instructions and Docker Compose",
+    "difficulty_level": "intermediate",
+    "definition": "A Dockerfile is a text document containing instructions to assemble a container image, while Docker Compose is a tool for defining and running multi-container Docker applications via a single YAML file.",
+    "detailed_explanation": "1. Key Dockerfile Instructions:\n• `FROM`: Sets the base image (e.g., `FROM python:3.11-slim`).\n• `WORKDIR`: Sets the working directory for subsequent instructions.\n• `COPY` vs `ADD`: `COPY` copies local files into the container. `ADD` can also extract tarballs and fetch remote URLs (`COPY` is preferred).\n• `RUN`: Executes commands during image build time (installs packages).\n• `ENV`: Sets environment variables persisted into the running container.\n• `EXPOSE`: Documents which ports the container intends to listen on.\n• `CMD` vs `ENTRYPOINT`:\n  - `ENTRYPOINT`: Sets the fixed executable command.\n  - `CMD`: Provides default arguments passed to `ENTRYPOINT`, which can be overridden from the CLI.\n\n2. Multi-Stage Builds:\n• Separates build dependencies (compilers, SDKs) from the final runtime image.\n• Drastically shrinks production image sizes (e.g., compiling Go or React app in a 1 GB builder image, then copying the single binary into a 15 MB Alpine or Scratch image).\n\n3. Docker Compose (`docker-compose.yml`):\n• Manages multi-container stacks (e.g., Web App + Redis + PostgreSQL + Nginx) with automated networking, volume mounting, and environment injection.\n• Modern CLI syntax: `docker compose up -d` (integrated into Docker CLI v2).",
+    "how_it_works": "Docker Compose reads `docker-compose.yml`, creates a dedicated user-defined bridge network, creates named volumes, builds images if needed, resolves container dependencies via `depends_on`, and starts all services in the background.",
+    "practical_example": "Production Multi-Stage Dockerfile for Python:\n```dockerfile\n# Stage 1: Build & Dependencies\nFROM python:3.11-slim AS builder\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --user --no-cache-dir -r requirements.txt\n\n# Stage 2: Final Minimal Runtime\nFROM python:3.11-slim\nWORKDIR /app\nCOPY --from=builder /root/.local /root/.local\nCOPY . .\nENV PATH=/root/.local/bin:$PATH\nEXPOSE 5000\nCMD [\"python\", \"app.py\"]\n```\nMulti-container `docker-compose.yml`:\n```yaml\nservices:\n  web:\n    build: .\n    ports:\n      - \"5000:5000\"\n    environment:\n      - REDIS_HOST=cache\n    depends_on:\n      - cache\n  cache:\n    image: redis:alpine\n```",
+    "real_world_use_case": "A developer clones a microservice repo and types `docker compose up -d`. Within 30 seconds, a local development environment with Node.js, MongoDB, Redis, and a local Mailhog testing server is fully booted and interconnected.",
+    "related_concepts": ["devops_images_and_containers", "devops_container_networking_and_volumes", "devops_kubernetes_objects"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between CMD and ENTRYPOINT in a Dockerfile?",
+        "answer": "ENTRYPOINT specifies the immutable binary or executable that will always run when the container starts. CMD provides default arguments that are appended to the ENTRYPOINT. If a user passes arguments to 'docker run', they override CMD, but cannot override ENTRYPOINT unless explicitly passed via --entrypoint."
+      },
+      {
+        "question": "Why are Multi-Stage builds considered a best practice in Docker?",
+        "answer": "Multi-stage builds allow you to use heavy build tools, compilers (like gcc or maven), and intermediate artifacts in a build stage, and then copy only the compiled binary into a minimal final production image (like alpine or distroless), reducing image size by up to 90% and eliminating security vulnerabilities."
+      }
+    ],
+    "troubleshooting_guidance": "If `docker compose up` fails with 'port is already allocated': Another service is using the host port. Find it with `sudo ss -tulpn | grep :<port>`, terminate the conflicting process or change the left-hand host port in `ports: [\"8081:80\"]`.",
+    "patterns": [
+      "what is the difference between cmd and entrypoint in dockerfile",
+      "how does docker multi stage build work",
+      "difference between copy and add in dockerfile",
+      "how to use docker compose to run multiple containers",
+      "how to write a production dockerfile"
+    ],
+    "responses": [
+      "### Dockerfile Best Practices & Docker Compose\n\n**Definition**: The blueprint files used to build reproducible images (**Dockerfile**) and orchestrate multi-container apps (**Docker Compose**).\n\n#### 1. CMD vs ENTRYPOINT\n• **`ENTRYPOINT [\"python\"]`**: The fixed executable.\n• **`CMD [\"app.py\"]`**: Default arguments that can be easily overridden at CLI runtime.\n\n#### 2. Multi-Stage Builds (Shrink Image Size by 80%+)\nCompile binaries in a heavy builder stage, then copy **only the final artifact** into a tiny Alpine or Scratch base image.\n\n#### 3. Docker Compose (`docker compose up -d`)\nDefines web services, databases, volumes, and networks in one declarative YAML file."
+    ]
+  },
+  {
+    "tag": "devops_container_networking_and_volumes",
+    "domain": "devops",
+    "topic_name": "Docker Container Networking and Storage Volumes",
+    "difficulty_level": "intermediate",
+    "definition": "Docker Networking connects containers to each other, to the host, and to external networks, while Docker Storage provides persistent data mechanisms beyond the ephemeral container lifecycle.",
+    "detailed_explanation": "1. Docker Network Drivers:\n• Bridge (Default): Private internal virtual bridge network (`docker0` or user-defined). Containers on the same user-defined bridge can resolve each other by container name via built-in DNS.\n• Host: Removes network isolation; container shares the host's networking namespace directly (highest performance, no port mapping needed).\n• None: Disables all networking for the container (isolated security).\n• Overlay: Enables multi-host container networking across distinct Docker Swarm or Kubernetes cluster nodes.\n• Macvlan: Assigns a physical MAC address to a container, making it appear as a physical device on the LAN.\n\n2. Docker Storage Options:\n• Ephemeral Container Layer: Writable layer destroyed when the container is removed.\n• Named Volumes: Stored in a part of the host filesystem managed exclusively by Docker (`/var/lib/docker/volumes/`). Best practice for database persistence.\n• Bind Mounts: Mounts any arbitrary directory or file from the host filesystem into the container (ideal for mounting local source code during development).\n• tmpfs Mounts: Stored entirely in host memory (RAM); never written to disk (for sensitive keys).",
+    "how_it_works": "User-defined bridge networks spawn an internal DNS resolver at `127.0.0.11`. When Container A calls `http://db:5432`, the internal DNS translates the name 'db' directly to the private bridge IP of Container B. For storage, Docker issues a bind mount system call, bypassing the Overlay2 storage driver so disk I/O writes directly to host storage.",
+    "practical_example": "Setting up persistent database storage and custom networking via CLI:\n```bash\n# 1. Create a user-defined bridge network\ndocker network create app-net\n\n# 2. Create a named volume for database data\ndocker volume create pgdata\n\n# 3. Run PostgreSQL with persistent volume attached to the network\ndocker run -d --name postgres-db \\\n    --network app-net \\\n    -v pgdata:/var/lib/postgresql/data \\\n    -e POSTGRES_PASSWORD=secret \\\n    postgres:15-alpine\n```",
+    "real_world_use_case": "A database container crashes and is deleted. Because the database files reside on a Docker Named Volume (`pgdata`), the operator simply launches a fresh container pointing to the same volume, recovering 100% of data with zero loss.",
+    "related_concepts": ["devops_docker_architecture", "devops_dockerfile_and_compose", "devops_kubernetes_objects"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between a Named Volume and a Bind Mount in Docker?",
+        "answer": "Named Volumes are managed completely by Docker and stored safely in /var/lib/docker/volumes/; they are isolated from host OS specifics and are the recommended production standard for database persistence. Bind Mounts map an arbitrary host folder into the container and depend on the host's exact directory structure and permissions."
+      },
+      {
+        "question": "Why is a user-defined bridge network preferred over the default bridge network in Docker?",
+        "answer": "User-defined bridge networks provide automatic internal DNS resolution between containers by container name, whereas the default bridge network requires legacy --link flags and provides no automatic DNS resolution."
+      }
+    ],
+    "troubleshooting_guidance": "If two containers cannot communicate by name: Check if both containers are attached to the **same user-defined network** using `docker network inspect <net_name>`. Containers on the default `bridge` cannot resolve each other by name.",
+    "patterns": [
+      "how does docker networking work",
+      "difference between docker bridge and host network",
+      "difference between docker volume and bind mount",
+      "how to enable dns resolution between docker containers",
+      "how to persist database data in docker"
+    ],
+    "responses": [
+      "### Docker Container Networking and Storage Volumes\n\n**Definition**: The mechanisms governing container inter-communication and persistent storage.\n\n#### 1. Network Drivers\n• **Bridge**: Default private network. **User-defined bridges** provide automatic container-to-container **DNS resolution by container name**!\n• **Host**: Bypasses network isolation; attaches directly to host NIC (lowest latency).\n• **Overlay**: Multi-host networking across cluster nodes.\n\n#### 2. Storage Options\n• **Named Volumes (`-v mydata:/var/lib/db`)**: Managed by Docker in `/var/lib/docker/volumes/`. **Production standard for databases**.\n• **Bind Mounts (`-v $(pwd):/app`)**: Direct link to a host folder (best for local live-reload coding).\n• **tmpfs**: In-memory RAM mount for ephemeral secrets."
+    ]
+  }
+]
+

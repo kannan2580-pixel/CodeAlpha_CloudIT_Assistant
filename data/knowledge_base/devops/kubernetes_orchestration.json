@@ -1,0 +1,69 @@
+[
+  {
+    "tag": "devops_kubernetes_fundamentals",
+    "domain": "devops",
+    "topic_name": "Kubernetes Architecture and Core Fundamentals",
+    "difficulty_level": "intermediate",
+    "definition": "Kubernetes (K8s) is an open-source container orchestration system that automates the deployment, scaling, load balancing, self-healing, and management of containerized applications across clusters of machines.",
+    "detailed_explanation": "Kubernetes Architecture (Control Plane vs Worker Nodes):\n\n1. Control Plane (Master Node - The Cluster Brain):\n• `kube-apiserver`: The central hub and REST gateway for all cluster communication (CLI, users, nodes).\n• `etcd`: Consistent, distributed, highly available key-value store holding the entire cluster state, specifications, and secrets.\n• `kube-scheduler`: Watches for newly created Pods without assigned nodes and assigns them to optimal worker nodes based on resource capacity, affinity, and taints.\n• `kube-controller-manager`: Runs background controller loops that regulate cluster state (Node Controller, Replication Controller, Endpoints Controller).\n• `cloud-controller-manager`: Integrates with underlying cloud APIs (AWS, GCP, Azure) to provision Cloud Load Balancers and EBS/EFS storage volumes.\n\n2. Worker Nodes (The Workhorses):\n• `kubelet`: Primary node agent that communicates with the API Server and ensures containers described in PodSpecs are running and healthy via the container runtime.\n• `kube-proxy`: Network proxy running on each node maintaining network rules (iptables/IPVS) to enable Service abstraction and load balancing.\n• Container Runtime: Software responsible for running containers (containerd, CRI-O).",
+    "how_it_works": "Kubernetes operates on a **Declarative Reconciliation Loop** (Desired State vs Actual State):\n1. A developer submits a YAML manifest defining `replicas: 3` via `kubectl apply`.\n2. The API Server validates and stores the spec in `etcd`.\n3. The Controller Manager detects that Actual State (0 Pods) does not match Desired State (3 Pods).\n4. The Scheduler assigns the Pods to healthy worker nodes.\n5. Kubelets on those nodes instruct `containerd` to pull images and start the containers, achieving convergence.",
+    "practical_example": "Inspecting Kubernetes cluster state and nodes via CLI:\n```bash\n# Inspect cluster nodes and status\nkubectl get nodes -o wide\n\n# Check control plane component health\nkubectl get componentstatuses\n\n# View all pods in all namespaces\nkubectl get pods -A\n```",
+    "real_world_use_case": "An enterprise runs 400 microservices across an Amazon EKS (Elastic Kubernetes Service) cluster with 50 worker nodes. If a physical server experiences a hardware crash, Kubernetes automatically detects the failure, provisions replacement Pods on remaining healthy nodes, and updates routing within 10 seconds.",
+    "related_concepts": ["devops_kubernetes_objects", "devops_docker_architecture", "devops_deployment_strategies"],
+    "interview_questions": [
+      {
+        "question": "What is the role of etcd in Kubernetes and why is it critical?",
+        "answer": "etcd is the distributed, strongly consistent key-value database that stores the complete state, configuration, and secret data of the Kubernetes cluster. If etcd is lost without backup, the cluster state is destroyed."
+      },
+      {
+        "question": "What does Kubelet do on a worker node?",
+        "answer": "Kubelet is the node agent that receives PodSpecs from the API Server, talks to the container runtime (CRI) to start or stop containers, executes liveness and readiness probes, and reports node and pod status back to the control plane."
+      }
+    ],
+    "troubleshooting_guidance": "If worker nodes transition to `NotReady` status: Check disk space on the node (`df -h`), check if `kubelet` service is running (`systemctl status kubelet`), and check Kubelet logs using `journalctl -u kubelet -e`.",
+    "patterns": [
+      "what is kubernetes architecture and components",
+      "difference between control plane and worker nodes in k8s",
+      "what is etcd in kubernetes and why is it important",
+      "what is the role of kubelet and kube proxy",
+      "how does the declarative reconciliation loop work in k8s"
+    ],
+    "responses": [
+      "### Kubernetes Architecture & Fundamentals\n\n**Definition**: The container orchestration platform automating deployment, self-healing, scaling, and load balancing.\n\n#### 1. Control Plane (The Brain)\n• **`kube-apiserver`**: The front-end REST entrypoint for all `kubectl` calls.\n• **`etcd`**: Distributed key-value database holding **all cluster state**.\n• **`kube-scheduler`**: Assigns Pods to healthy worker nodes based on resources.\n• **`kube-controller-manager`**: Continuous control loops reconciling **Desired vs Actual State**.\n\n#### 2. Worker Nodes (The Fleet)\n• **`kubelet`**: Node agent driving the container runtime to launch Pods.\n• **`kube-proxy`**: Manages iptables/IPVS network rules for Services.\n• **Container Runtime**: `containerd` or `CRI-O`."
+    ]
+  },
+  {
+    "tag": "devops_kubernetes_objects",
+    "domain": "devops",
+    "topic_name": "Kubernetes Objects: Pods, Deployments, and Services",
+    "difficulty_level": "intermediate",
+    "definition": "Kubernetes uses persistent entities called Objects to represent the state of your cluster, with Pods as the smallest deployable units, Deployments managing their lifecycles, and Services exposing them over the network.",
+    "detailed_explanation": "1. Pod:\n• The smallest deployable computing unit in Kubernetes.\n• Encapsulates one or more tightly coupled containers that share the same Network Namespace (same IP address and port space) and shared Volumes.\n• Containers in the same Pod communicate via `localhost`.\n• Ephemeral: Pods are mortal; their IPs change when respawned.\n\n2. Deployment:\n• Higher-level controller that manages a fleet of identical Pods via a ReplicaSet.\n• Handles declarative updates, automated zero-downtime Rolling Updates, scaling (`kubectl scale`), and instant rollback (`kubectl rollout undo`).\n\n3. Service (Networking Abstraction):\n• Provides a static, permanent IP address and DNS hostname for a dynamic set of Pods matched by Labels and Selectors.\n• Service Types:\n  - ClusterIP (Default): Internal virtual IP accessible only inside the cluster.\n  - NodePort: Exposes the service on a static high port (30000-32767) on every node's external IP.\n  - LoadBalancer: Provisions a native Cloud Load Balancer (AWS ALB/NLB) that routes external traffic directly into the Service.\n  - ExternalName: Maps the Service to a DNS CNAME.",
+    "how_it_works": "A Deployment defines a label `app: web`. When launched, it creates a ReplicaSet that spawns 3 Pods with `labels: {app: web}`. A Service is created with `selector: {app: web}`. Kube-proxy programmatically tracks healthy Pod IPs in an Endpoints object and load balances incoming requests across them.",
+    "practical_example": "Complete Kubernetes manifest deploying an Nginx web application with a Service (`deployment.yaml`):\n```yaml\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: nginx-deployment\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: nginx\n  template:\n    metadata:\n      labels:\n        app: nginx\n    spec:\n      containers:\n      - name: nginx\n        image: nginx:1.25-alpine\n        ports:\n        - containerPort: 80\n---\napiVersion: v1\nkind: Service\nmetadata:\n  name: nginx-service\nspec:\n  type: ClusterIP\n  selector:\n    app: nginx\n  ports:\n  - port: 80\n    targetPort: 80\n```",
+    "real_world_use_case": "A production microservice performs rolling updates by updating the container image in the Deployment manifest. Kubernetes deploys 1 new pod, verifies its readiness probe succeeds, terminates 1 old pod, and repeats until all 5 pods run the new version with zero downtime.",
+    "related_concepts": ["devops_kubernetes_fundamentals", "devops_deployment_strategies", "devops_dockerfile_and_compose"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between a Pod, a Deployment, and a Service in Kubernetes?",
+        "answer": "A Pod is the basic execution unit containing one or more containers sharing an IP. A Deployment manages the desired state, scaling, and rolling updates of a set of replica Pods. A Service provides a persistent static IP and DNS name that load balances traffic across the dynamic, ephemeral Pods."
+      },
+      {
+        "question": "What is the difference between ClusterIP, NodePort, and LoadBalancer services?",
+        "answer": "ClusterIP exposes the service only within the cluster on an internal IP. NodePort exposes the service on each node's IP at a static port (30000-32767). LoadBalancer integrates with cloud providers to automatically provision an external cloud load balancer routing traffic to NodePorts."
+      }
+    ],
+    "troubleshooting_guidance": "If a Pod is in `CrashLoopBackOff` state: (1) Run `kubectl logs <pod-name>` to read the application crash traceback. (2) Run `kubectl describe pod <pod-name>` to inspect Events (OOMKilled, failed readiness probe, missing ConfigMap/Secret).",
+    "patterns": [
+      "what is the difference between pod deployment and service in kubernetes",
+      "how does a kubernetes service find pods",
+      "what are service types clusterip nodeport loadbalancer",
+      "how to troubleshoot crashloopbackoff in kubernetes",
+      "how does rolling update work in kubernetes deployment"
+    ],
+    "responses": [
+      "### Kubernetes Objects: Pods, Deployments & Services\n\n**Definition**: The primary building blocks of containerized applications in a Kubernetes cluster.\n\n#### 1. The Core Objects\n• **Pod**: The smallest execution unit in K8s. Encapsulates 1+ containers sharing an IP and localhost.\n• **Deployment**: Declares **how many replicas** to run, manages **rolling updates**, and enables automated self-healing.\n• **Service**: Provides a **permanent static IP & DNS name** that load balances traffic across ephemeral Pods using **Labels & Selectors**.\n\n#### 2. Service Types\n• **ClusterIP**: Internal only (default).\n• **NodePort**: Port 30000–32767 on all node IPs.\n• **LoadBalancer**: Provisions a cloud-native Load Balancer (AWS ALB/NLB).\n\n#### 3. Top Troubleshooting Command\n`kubectl describe pod <name>` and `kubectl logs <name>` to diagnose **CrashLoopBackOff**."
+    ]
+  }
+]
+

@@ -1,0 +1,104 @@
+[
+  {
+    "tag": "aws_ec2",
+    "domain": "aws",
+    "topic_name": "Amazon EC2 and Instance Types",
+    "difficulty_level": "intermediate",
+    "definition": "Amazon Elastic Compute Cloud (Amazon EC2) provides scalable, on-demand virtual computing capacity in the AWS cloud, allowing developers to rent virtual servers (instances) by the second.",
+    "detailed_explanation": "EC2 instances run on physical hardware managed by AWS and virtualized via the AWS Nitro System or Xen hypervisor. Instances are categorized into families optimized for different workloads:\n\n1. General Purpose (T4g, T3, M6g, M6i): Balanced compute, memory, and networking. Ideal for web servers, code repositories, and dev environments.\n2. Compute Optimized (C6g, C6i, C7g): High ratio of vCPUs to memory. Ideal for batch processing, video encoding, gaming servers, and high-performance web servers.\n3. Memory Optimized (R6g, R6i, X2gd): High RAM-to-vCPU ratio. Ideal for in-memory databases (Redis, Memcached), relational database caching, and big data analytics.\n4. Storage Optimized (I3en, I4i, D3): High sequential read/write access to massive local NVMe storage. Ideal for NoSQL databases (Cassandra, MongoDB) and data warehousing.\n5. Accelerated Computing (P4, G5, Inf2): GPUs or specialized ML chips (AWS Trainium, Inferentia). Ideal for machine learning training, inference, and 3D graphics rendering.\n\nEC2 Pricing Models:\n• On-Demand: Pay per second with no long-term commitment. Maximum flexibility.\n• Reserved Instances (RI): 1 or 3-year commitment offering up to 72% discount.\n• Savings Plans: Flexible 1 or 3-year hourly spend commitment.\n• Spot Instances: Spare AWS capacity at up to 90% discount; can be reclaimed by AWS with a 2-minute warning.",
+    "how_it_works": "When launching an instance, you select an Amazon Machine Image (AMI), choose an instance type (e.g., `t3.medium`), assign an EBS volume for the root filesystem, select a VPC subnet, assign a Security Group, and specify an SSH Key Pair. AWS provisions the virtual machine and executes your user data startup script.",
+    "practical_example": "Launching a basic web server with user-data script via AWS CLI:\n```bash\naws ec2 run-instances \\\n    --image-id ami-0c55b159cbfafe1f0 \\\n    --instance-type t3.micro \\\n    --key-name MyKeyPair \\\n    --security-group-ids sg-0123456789abcdef0 \\\n    --subnet-id subnet-0123456789abcdef0 \\\n    --user-data file://init_script.sh\n```",
+    "real_world_use_case": "A video rendering service uses Spot Instances in a containerized batch queue to process rendering jobs at 80% lower cost than on-demand servers, with automatic fallback to on-demand instances if Spot capacity is reclaimed.",
+    "related_concepts": ["aws_ami_and_ebs", "aws_auto_scaling", "aws_load_balancers"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between On-Demand, Reserved, and Spot instances?",
+        "answer": "On-Demand provides pay-as-you-go flexibility without commitments. Reserved Instances require a 1 or 3-year contract for up to 72% discounts on steady-state workloads. Spot Instances offer up to 90% discount on spare AWS compute but can be interrupted with a 2-minute warning."
+      },
+      {
+        "question": "What is the AWS Nitro System and why is it important for EC2?",
+        "answer": "The Nitro System offloads virtualization, networking (ENA), storage (NVMe), and security management from the main motherboard to dedicated ASIC hardware cards, providing nearly 100% of physical CPU and memory directly to customer instances with bare-metal performance."
+      }
+    ],
+    "troubleshooting_guidance": "If an EC2 instance fails 2/2 status checks: (1) System status check failure indicates underlying AWS hardware failure — resolve by Stopping and Starting the instance to migrate to healthy hardware. (2) Instance status check failure indicates OS boot, kernel panic, or networking misconfiguration inside the guest OS — review System Log and Instance Screenshots in AWS Console.",
+    "patterns": [
+      "what is aws ec2",
+      "explain ec2 instance types and families",
+      "difference between t3 c5 and r5 instances in aws",
+      "what are spot instances in aws",
+      "how to choose the right ec2 instance type",
+      "tell me about ec2 pricing models"
+    ],
+    "responses": [
+      "### Amazon EC2 (Elastic Compute Cloud)\n\n**Definition**: Secure, resizable virtual server capacity in the cloud that allows teams to run operating systems, containers, and web applications on-demand.\n\n#### 1. EC2 Instance Families\n• **General Purpose (T3, T4g, M6i)**: Balanced CPU and RAM. Great for microservices, dev environments, and small-to-mid databases.\n• **Compute Optimized (C6i, C7g)**: High compute-to-memory ratio. Best for compute-heavy batch processing, video encoding, and gaming servers.\n• **Memory Optimized (R6i, X2gd)**: High RAM capacity. Designed for in-memory caches (Redis/Memcached) and big data processing.\n• **Storage Optimized (I4i, D3)**: High NVMe throughput for high-IOPS databases (Cassandra, Elasticsearch).\n• **Accelerated Computing (G5, P4d)**: Dedicated GPUs and ML chips for Deep Learning and graphics rendering.\n\n#### 2. Pricing Models\n1. **On-Demand**: Pay by the second, zero commitment (highest rate).\n2. **Savings Plans / Reserved (RI)**: 1 or 3-year commitment for steady-state workloads (up to 72% discount).\n3. **Spot Instances**: Spare AWS capacity (up to 90% discount; subject to 2-minute reclaim notice).\n\n#### 3. Troubleshooting Quick Tip\nIf a `System Status Check` fails, **Stop and Start** the instance to automatically move your EBS-backed instance to a healthy physical host."
+    ]
+  },
+  {
+    "tag": "aws_ami_and_ebs",
+    "domain": "aws",
+    "topic_name": "AMI and Amazon EBS Volumes",
+    "difficulty_level": "intermediate",
+    "definition": "An Amazon Machine Image (AMI) is a pre-configured operating system template used to launch EC2 instances, while Amazon Elastic Block Store (EBS) provides persistent block storage volumes attached to instances over the network.",
+    "detailed_explanation": "AMI Components:\n• A root volume template (OS, packages, initial configurations).\n• Launch permissions controlling which AWS accounts can use the AMI.\n• Block device mappings specifying which storage volumes attach upon launch.\n\nAmazon EBS Volume Types:\n1. General Purpose SSD (gp3): Baseline 3,000 IOPS and 125 MB/s throughput included, scalable up to 16,000 IOPS and 1,000 MB/s independently of storage size. 20% cheaper than gp2.\n2. Provisioned IOPS SSD (io2 / io2 Block Express): Designed for critical, I/O-intensive database applications requiring up to 256,000 IOPS and 99.999% durability.\n3. Throughput Optimized HDD (st1): Low-cost magnetic storage for frequently accessed, large sequential datasets (Big Data, Data Warehousing, Log Processing).\n4. Cold HDD (sc1): Lowest-cost magnetic storage for infrequently accessed sequential workloads.\n\nEBS Snapshots:\n• Point-in-time incremental backups of EBS volumes stored automatically in Amazon S3.\n• Only blocks changed since the last snapshot are billed.\n\nEBS vs Instance Store (Ephemeral):\n• EBS persists independently of instance lifecycle and supports snapshots and encryption.\n• Instance Store is physically attached to the server motherboard; it delivers ultra-low latency but loses all data when the instance is stopped or terminated.",
+    "how_it_works": "EBS volumes communicate with EC2 instances across a dedicated storage network (EBS-Optimized connections). When you create a snapshot, AWS takes an incremental block-level copy and stores it with 99.999999999% (11 9s) durability in Amazon S3.",
+    "practical_example": "Creating an encrypted gp3 volume and attaching it to an EC2 instance via CLI:\n```bash\n# Create 50GB gp3 encrypted volume in AZ us-east-1a\naws ec2 create-volume \\\n    --availability-zone us-east-1a \\\n    --volume-type gp3 \\\n    --size 50 \\\n    --encrypted \\\n    --tag-specifications 'ResourceType=volume,Tags=[{Key=Name,Value=DBDataVolume}]'\n\n# Attach volume to running instance\naws ec2 attach-volume \\\n    --volume-id vol-0123456789abcdef0 \\\n    --instance-id i-0123456789abcdef0 \\\n    --device /dev/xvdf\n```",
+    "real_world_use_case": "A production PostgreSQL database runs on an EC2 instance with its operating system on a 30 GB gp3 root volume, and database transaction tables on a dedicated 500 GB io2 volume with automated daily snapshots retained for 30 days via AWS Backup.",
+    "related_concepts": ["aws_ec2_instances", "aws_s3_storage_classes", "aws_security_and_troubleshooting"],
+    "interview_questions": [
+      {
+        "question": "What happens to data on an EBS volume vs an Instance Store when you Stop an EC2 instance?",
+        "answer": "Data on an EBS volume is preserved when the instance is Stopped. Data on an Instance Store volume is permanently lost when an instance is Stopped or Terminated (it only survives an OS reboot)."
+      },
+      {
+        "question": "Are EBS Snapshots incremental or full backups?",
+        "answer": "EBS Snapshots are incremental at the block level. The first snapshot is a full copy; subsequent snapshots only store blocks that changed since the previous snapshot, yet each snapshot functions as a full restore point."
+      }
+    ],
+    "troubleshooting_guidance": "If you attach an EBS volume to a Linux instance but cannot write to it: (1) Verify device name with `lsblk`. (2) Check if a filesystem exists using `sudo file -s /dev/xvdf`. If it outputs 'data', format it with `sudo mkfs -t ext4 /dev/xvdf`. (3) Mount to target directory `sudo mount /dev/xvdf /mnt/data` and add to `/etc/fstab` for persistent reboot mounting.",
+    "patterns": [
+      "what is an ami in aws",
+      "explain ebs volume types gp3 io2 st1",
+      "difference between ebs and instance store",
+      "how do ebs snapshots work",
+      "what is amazon elastic block store",
+      "how to attach an ebs volume in aws"
+    ],
+    "responses": [
+      "### AMI and Amazon EBS (Elastic Block Store)\n\n**Definition**: **AMI** is a golden image operating system template used to boot EC2 instances; **EBS** is network-attached, high-performance block storage that acts like a virtual hard drive.\n\n#### 1. EBS Volume Types\n• **gp3 (General Purpose SSD)**: Default choice for most workloads. Baseline 3,000 IOPS and 125 MB/s included. IOPS and throughput scale independently of volume size.\n• **io2 / io2 Block Express (Provisioned IOPS SSD)**: Highest performance block storage for mission-critical relational databases (Oracle, SQL Server, SAP HANA) up to 256,000 IOPS.\n• **st1 (Throughput Optimized HDD)**: Low-cost magnetic storage for high-throughput, sequential workloads (Hadoop, Kafka, Log Processing).\n• **sc1 (Cold HDD)**: Lowest-cost block storage for cold data.\n\n#### 2. EBS vs. Instance Store (Critical Interview Difference)\n• **EBS**: Persistent, network-attached, supports live resizing, encryption, and snapshots to S3. Data survives instance stop/start.\n• **Instance Store**: Ephemeral, physically attached directly to the host server. Blazing fast, but **data is permanently lost** when the instance is stopped.\n\n#### 3. EBS Snapshots\nPoint-in-time block-level incremental backups stored redundantly in **Amazon S3**."
+    ]
+  },
+  {
+    "tag": "aws_auto_scaling",
+    "domain": "aws",
+    "topic_name": "AWS Auto Scaling and Launch Templates",
+    "difficulty_level": "intermediate",
+    "definition": "AWS Auto Scaling monitors your applications and automatically adjusts compute capacity to maintain steady, predictable performance at the lowest possible cost.",
+    "detailed_explanation": "Auto Scaling Groups (ASG) manage a collection of EC2 instances across multiple Availability Zones.\n\nKey Components of an ASG:\n1. Launch Template: Defines *what* to launch (AMI ID, instance type, key pair, security groups, IAM role, EBS block device mappings, and user-data scripts). Replaced legacy Launch Configurations.\n2. Capacity Limits: Minimum Size, Desired Capacity, and Maximum Size.\n3. Scaling Policies:\n   • Target Tracking Scaling: Automatically scales capacity to maintain a specific metric at a target value (e.g., maintain average ASG CPU utilization at 60%).\n   • Step Scaling: Increases or decreases capacity based on step adjustments when a CloudWatch alarm triggers.\n   • Simple Scaling: Waits for cooldown period before scaling again.\n   • Scheduled Scaling: Predictable time-based scaling (e.g., scale up at 8 AM Monday, scale down at 9 PM Friday).\n4. Health Check Replacement: ASG automatically terminates unhealthy instances (failing EC2 or ALB health checks) and launches healthy replacements to maintain Desired Capacity.",
+    "how_it_works": "An Application Load Balancer routes incoming web traffic across instances in the ASG. CloudWatch collects metrics (CPU utilization, RequestCountPerTarget). When traffic surges push average CPU over the Target Tracking threshold (e.g., 65%), the ASG launches additional EC2 instances across Availability Zones, registers them with the ALB Target Group, and distributes incoming requests.",
+    "practical_example": "Creating an Auto Scaling Group with Target Tracking policy via CLI:\n```bash\n# Create ASG with min 2, desired 2, max 10 across 2 subnets\naws autoscaling create-auto-scaling-group \\\n    --auto-scaling-group-name WebApp-ASG \\\n    --launch-template LaunchTemplateName=WebAppTemplate,Version='$Latest' \\\n    --min-size 2 \\\n    --max-size 10 \\\n    --desired-capacity 2 \\\n    --vpc-zone-identifier 'subnet-01234567,subnet-89abcdef' \\\n    --target-group-arns arn:aws:elasticloadbalancing:us-east-1:123456789012:targetgroup/WebAppTG/123456\n```",
+    "real_world_use_case": "An e-commerce retailer operates an ASG with 4 EC2 instances during standard business days. During Black Friday, traffic surges 800%; the ASG automatically scales up to 40 instances within minutes and scales down once traffic normalizes, reducing idle cloud costs by 65%.",
+    "related_concepts": ["aws_ec2_instances", "aws_load_balancers", "aws_cloudwatch_and_cloudtrail"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between Launch Configurations and Launch Templates?",
+        "answer": "Launch Templates are newer and support versioning, mixed instance types (combining On-Demand and Spot instances in one ASG), T2/T3 unlimited credits, and advanced metadata options. Launch Configurations are deprecated and do not support versioning."
+      },
+      {
+        "question": "What is a Cooldown Period in an Auto Scaling Group?",
+        "answer": "A cooldown period ensures that the ASG does not launch or terminate additional instances before the previous scaling activity takes effect and metrics stabilize (default is 300 seconds), preventing rapid thrashing."
+      }
+    ],
+    "troubleshooting_guidance": "If an ASG fails to launch instances: Check ASG Activity History in AWS Console. Common reasons include: (1) Insufficient instance capacity in target AZ. (2) Reaching account vCPU service quota. (3) Security group or subnet ID referenced in Launch Template was deleted. (4) Target subnet has 0 available private IP addresses.",
+    "patterns": [
+      "what is aws auto scaling",
+      "how does auto scaling group work in aws",
+      "what are launch templates in ec2",
+      "difference between target tracking and step scaling",
+      "how does asg replace unhealthy instances",
+      "explain auto scaling policies in aws"
+    ],
+    "responses": [
+      "### AWS Auto Scaling and Auto Scaling Groups (ASG)\n\n**Definition**: Automatically adds or removes EC2 instances based on real-time traffic demand to maintain performance while minimizing cloud costs.\n\n#### 1. Core Elements of an ASG\n• **Launch Template**: Blueprint specifying the AMI, instance type, security groups, IAM instance profile, and bootstrap User Data script.\n• **Capacity Parameters**:\n  - **Minimum Size**: Lower bound of instances that must always be running.\n  - **Desired Capacity**: Target number of instances the ASG actively maintains.\n  - **Maximum Size**: Upper ceiling to protect against budget overruns.\n\n#### 2. Scaling Policies\n1. **Target Tracking**: Easiest and most recommended. Set a target (e.g., Keep Average CPU at 50% or ALB requests at 1,000/sec); AWS handles the math.\n2. **Step Scaling**: Increases/decreases capacity in chunks based on CloudWatch alarm thresholds.\n3. **Scheduled Scaling**: Adjusts capacity based on predictable calendar schedules.\n\n#### 3. Self-Healing Mechanism\nIf an EC2 instance crashes or fails an ALB health check, the ASG automatically terminates the bad instance and provisions a brand-new instance from the Launch Template."
+    ]
+  }
+]

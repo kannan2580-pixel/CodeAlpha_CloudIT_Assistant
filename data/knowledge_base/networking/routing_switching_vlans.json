@@ -1,0 +1,102 @@
+[
+  {
+    "tag": "networking_routing_and_switching",
+    "domain": "networking",
+    "topic_name": "Routing vs Switching and Layer 2/3 Hardware",
+    "difficulty_level": "intermediate",
+    "definition": "Switching operates at Layer 2 (Data Link) using hardware MAC addresses to forward frames within the same local network, while Routing operates at Layer 3 (Network) using logical IP addresses to direct packets across different networks.",
+    "detailed_explanation": "1. Switches (Layer 2):\n• Hardware forwarding engine using Content Addressable Memory (CAM) tables.\n• CAM Table Learning: Switches inspect the Source MAC of incoming frames and record which physical port that MAC resides on.\n• Forwarding: If destination MAC is known, unicasts directly to the target port. If unknown, floods frame out all ports except the ingress port (unknown unicast flooding).\n• Collision Domains: Every port on a switch is its own isolated collision domain.\n• Broadcast Domains: A standard switch forms one single large broadcast domain.\n\n2. Routers (Layer 3):\n• Operates on IP packets to determine the optimal next-hop path across networks using Routing Tables.\n• Breaks Broadcast Domains: Routers strictly do NOT forward broadcast traffic (`255.255.255.255`).\n• Routing Protocols:\n  - Static Routing: Manually configured static next-hop routes.\n  - Dynamic Interior Gateway Protocols (IGP): OSPF (Open Shortest Path First - Link State), EIGRP.\n  - Exterior Gateway Protocols (EGP): BGP (Border Gateway Protocol - Path Vector protocol governing the global internet).",
+    "how_it_works": "When Host A (`192.168.1.10`) sends a packet to Host B (`10.0.0.5`): (1) Host A recognizes B is on an external network. (2) Host A encapsulates the packet in an Ethernet frame addressed to the MAC address of its Default Gateway (the router) and transmits to the switch. (3) The switch forwards the frame to the router port based on MAC. (4) The router strips the Layer 2 Ethernet header, inspects the Layer 3 destination IP, checks its routing table for the best path, adds a new Layer 2 header, and forwards the packet out the next-hop interface.",
+    "practical_example": "Viewing kernel routing table and neighbor MAC addresses in Linux:\n```bash\n# Show kernel IP routing table\nip route show\n# default via 192.168.1.1 dev eth0 proto dhcp src 192.168.1.50 metric 100\n\n# Show Layer 2 MAC address mapping (neighbor table)\nip neigh\n# 192.168.1.1 dev eth0 lladdr 70:69:79:80:a1:b2 REACHABLE\n```",
+    "real_world_use_case": "A data center leaf-spine architecture connects thousands of physical rack servers via high-speed 100G Layer 2 switches (leafs), which connect upstream to Layer 3 routers (spines) running BGP to deliver multi-terabit east-west traffic with zero packet blocking.",
+    "related_concepts": ["networking_osi_model", "networking_vlan_and_segmentation", "networking_nat_and_pat"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between a collision domain and a broadcast domain?",
+        "answer": "A collision domain is a network segment where simultaneous packet transmissions collide (modern switches isolate collision domains on every port). A broadcast domain is the scope of all devices that receive a Layer 2 broadcast frame (FF:FF:FF:FF:FF:FF). Switches forward broadcasts; routers break broadcast domains."
+      },
+      {
+        "question": "What protocol powers routing decisions across the global internet between Autonomous Systems (AS)?",
+        "answer": "BGP (Border Gateway Protocol). It is a path-vector routing protocol that routes traffic between different Internet Service Providers and enterprise cloud backbones based on AS path, routing policies, and peering agreements."
+      }
+    ],
+    "troubleshooting_guidance": "If a host cannot reach external subnets, run `ip route` to verify the default gateway (`default via <IP>`) is present and matches the router's local IP address.",
+    "patterns": [
+      "what is the difference between routing and switching",
+      "how does a network switch learn mac addresses",
+      "what is the difference between a collision domain and a broadcast domain",
+      "what is bgp and ospf in networking",
+      "how does a router decide where to send a packet"
+    ],
+    "responses": [
+      "### Routing vs Switching\n\n**Definition**: The two core data-forwarding engines of modern computer networks.\n\n#### 1. Switching (Layer 2 - Data Link)\n• **Addressing**: Uses physical **MAC addresses**.\n• **Operation**: Fast, hardware-based packet switching inside the **same local network** using a CAM table.\n• **Broadcast**: Forwards broadcast frames to all ports.\n\n#### 2. Routing (Layer 3 - Network)\n• **Addressing**: Uses logical **IP addresses**.\n• **Operation**: Evaluates routing tables to deliver packets **across different subnets and the internet**.\n• **Broadcast**: **Blocks broadcasts** (each router interface is an isolated broadcast domain)."
+    ]
+  },
+  {
+    "tag": "networking_vlan_and_segmentation",
+    "domain": "networking",
+    "topic_name": "Virtual LANs (VLANs) and 802.1Q Trunking",
+    "difficulty_level": "intermediate",
+    "definition": "A Virtual LAN (VLAN) is a logical subdivision of a physical Layer 2 switch that partitions a physical network into multiple isolated broadcast domains, improving security, traffic management, and resource allocation.",
+    "detailed_explanation": "1. Why Use VLANs?\n• Broadcast Containment: Isolates broadcast storms to specific groups of devices.\n• Security: Separates guest Wi-Fi, HR workstations, and database servers on the same physical switch.\n• Cost Reduction: Eliminates the need to purchase separate physical switches for each departmental network.\n\n2. Port Types:\n• Access Port: Carries traffic for only one single assigned VLAN. Connects to end-user devices (PCs, servers, printers). Frames leaving access ports have no VLAN tags.\n• Trunk Port: Carries traffic for multiple VLANs across switches or between a switch and a router/hypervisor. Uses **IEEE 802.1Q** tagging.\n\n3. IEEE 802.1Q Tagging:\n• Inserts a 4-byte tag into the standard Ethernet frame containing a 12-bit VLAN ID (VID) supporting up to 4,094 distinct VLANs.\n\n4. Inter-VLAN Routing:\n• Because VLANs are isolated Layer 2 domains, traffic between two different VLANs must pass through a Layer 3 device (Router-on-a-Stick or Layer 3 Switch).",
+    "how_it_works": "When Host A on VLAN 10 sends a frame to Host B on VLAN 20: The switch accepts the frame on an access port for VLAN 10. The switch cannot forward it directly to VLAN 20. It sends the frame over an 802.1Q trunk port to a router. The router receives the tagged frame, inspects the Layer 3 IP, rewrites the tag to VLAN 20, and sends it back to the switch for delivery.",
+    "practical_example": "Configuring a Linux network interface with 802.1Q VLAN tagging via CLI:\n```bash\n# Load 802.1Q kernel module\nsudo modprobe 8021q\n\n# Create sub-interface for VLAN 100 on eth0\nsudo ip link add link eth0 name eth0.100 type vlan id 100\n\n# Assign IP to the VLAN interface and bring it up\nsudo ip addr add 192.168.100.10/24 dev eth0.100\nsudo ip link set dev eth0.100 up\n```",
+    "real_world_use_case": "A corporate enterprise uses a single physical network infrastructure partitioned into VLAN 10 (Corporate Laptops), VLAN 20 (VoIP Phones), VLAN 30 (Guest Wi-Fi), and VLAN 40 (Server Management). A compromised laptop in the Guest Wi-Fi has zero Layer 2 visibility into the Corporate or Server VLANs.",
+    "related_concepts": ["networking_routing_and_switching", "networking_subnetting_and_cidr", "aws_vpc_architecture"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between an Access Port and a Trunk Port?",
+        "answer": "An Access Port belongs to only one VLAN and passes standard untagged Ethernet frames to end devices. A Trunk Port multiplexes traffic for multiple VLANs between switches and routers using 802.1Q tags to identify which VLAN each frame belongs to."
+      },
+      {
+        "question": "How do devices on different VLANs communicate with each other?",
+        "answer": "They must communicate through a Layer 3 device (a router or a multilayer switch) using Inter-VLAN routing (such as Router-on-a-Stick or Switched Virtual Interfaces / SVIs)."
+      }
+    ],
+    "troubleshooting_guidance": "If two devices on the same VLAN connected to different switches cannot communicate: Verify that the switch-to-switch link is configured as a Trunk Port and that the specific VLAN ID is permitted in the trunk's allowed VLAN list.",
+    "patterns": [
+      "what is a vlan in networking",
+      "how does 802 1q vlan tagging work",
+      "difference between access port and trunk port",
+      "how does inter vlan routing work",
+      "why do we use vlans for network segmentation"
+    ],
+    "responses": [
+      "### Virtual LANs (VLANs) & 802.1Q Tagging\n\n**Definition**: Logically dividing a single physical switch into multiple isolated broadcast domains for security and performance.\n\n#### 1. Core Port Concepts\n• **Access Port**: Belongs to **one VLAN**; connects directly to endpoints (PCs, servers). Carries untagged frames.\n• **Trunk Port**: Carries traffic for **multiple VLANs** across switches using **802.1Q** 4-byte tags.\n\n#### 2. Key Rule\nDevices on different VLANs **cannot communicate at Layer 2**. They require a **Layer 3 Router or Multilayer Switch** to route between them (Inter-VLAN Routing)."
+    ]
+  },
+  {
+    "tag": "networking_nat_and_pat",
+    "domain": "networking",
+    "topic_name": "NAT vs PAT (Network Address Translation)",
+    "difficulty_level": "intermediate",
+    "definition": "Network Address Translation (NAT) is a method of mapping private local IP addresses to one or more public IP addresses to conserve IPv4 space and conceal internal topology.",
+    "detailed_explanation": "Types of Network Address Translation:\n\n1. Static NAT (1-to-1):\n• Maps one private IP to one fixed public IP.\n• Bidirectional; used when hosting an internal web or mail server that must be consistently reachable from the internet.\n\n2. Dynamic NAT (Many-to-Many Pool):\n• Maps private IPs to a pool of available public IPs on a first-come, first-served basis.\n\n3. PAT (Port Address Translation / NAT Overload / Many-to-One):\n• The standard used by home routers, corporate firewalls, and AWS NAT Gateways.\n• Maps thousands of internal private IP addresses to a **single public IP address** by translating Layer 4 source port numbers.\n• Supports over 60,000 concurrent outbound connections per public IP.\n\n4. Source NAT (SNAT) vs Destination NAT (DNAT):\n• SNAT: Modifies the source IP/port on outbound packets (used for private hosts accessing the internet).\n• DNAT (Port Forwarding): Modifies the destination IP/port on inbound packets (used to expose internal servers to external clients).",
+    "how_it_works": "When Host `192.168.1.15` connects to `93.184.216.34:443`:\n1. The NAT router intercepts the packet.\n2. In its NAT translation table, it records: `192.168.1.15:48123` $\\leftrightarrow$ `Public_IP:35102`.\n3. Rewrites the packet header's source IP to `Public_IP` and source port to `35102`.\n4. When response packets return from the web server, NAT checks the translation table, translates `35102` back to `192.168.1.15:48123`, and forwards the frame.",
+    "practical_example": "Viewing and configuring iptables NAT masquerading in Linux:\n```bash\n# Show active NAT translation table in Linux\nsudo iptables -t nat -L -n -v\n\n# Configure PAT / Masquerade on outbound interface eth0\nsudo iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE\n```",
+    "real_world_use_case": "An enterprise office with 1,200 employees has only 1 public IPv4 address assigned by its ISP. PAT enables all 1,200 employees to browse the web, attend video calls, and access cloud applications simultaneously through that single public IP.",
+    "related_concepts": ["networking_public_and_private_ip", "networking_common_ports_and_protocols", "aws_internet_and_nat_gateways"],
+    "interview_questions": [
+      {
+        "question": "What is the difference between NAT and PAT (NAT Overload)?",
+        "answer": "Standard NAT maps IP addresses 1-to-1 and requires an equal number of public IPs as concurrent private hosts. PAT (Port Address Translation) maps multiple private IP addresses to a single public IP by tracking unique Layer 4 source port numbers."
+      },
+      {
+        "question": "What is Port Forwarding (DNAT)?",
+        "answer": "Destination NAT (Port Forwarding) intercepts incoming connections on a public IP and specific port (e.g., port 8080) and rewrites the destination IP to an internal private IP/port (e.g., 192.168.1.100:80), allowing external clients to reach a private server."
+      }
+    ],
+    "troubleshooting_guidance": "If users behind a NAT gateway report intermittent connection failures during peak hours, check for **SNAT port exhaustion** (when all 65,000 available ephemeral ports on the public IP are occupied). Mitigate by adding secondary public IP addresses to the NAT gateway pool.",
+    "patterns": [
+      "difference between nat and pat in networking",
+      "how does port address translation pat work",
+      "what is the difference between snat and dnat",
+      "how does nat table track connections",
+      "what is snat port exhaustion"
+    ],
+    "responses": [
+      "### NAT vs PAT (Network Address Translation)\n\n**Definition**: The technology translating private RFC 1918 IP addresses to public routable IP addresses.\n\n#### 1. The Core Types\n• **Static NAT (1:1)**: 1 private IP $\\leftrightarrow$ 1 fixed public IP.\n• **PAT (Port Address Translation / NAT Overload)**: Thousands of private IPs $\\leftrightarrow$ **1 single public IP** by tracking unique **Layer 4 source port numbers**.\n• **SNAT (Source NAT)**: Rewrites source IP for outbound web traffic.\n• **DNAT (Destination NAT / Port Forwarding)**: Rewrites destination IP to direct external traffic to an internal server.\n\n#### 2. Why PAT is Essential\nPAT is the primary technology that prolonged IPv4's lifespan by allowing entire corporate offices to share one public IP."
+    ]
+  }
+]
+
