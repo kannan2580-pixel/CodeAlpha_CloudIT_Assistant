@@ -10,7 +10,7 @@ Developed as a capstone project for the **CodeAlpha Cloud Computing Internship**
 
 The **AI Cloud & IT Support Assistant** is an offline-first conversational chatbot built using Python, Flask, and Scikit-learn. It serves as a personal mentor and diagnostic assistant for students, system administrators, and cloud engineers. 
 
-Unlike large cloud-hosted models that require constant internet access, paid API tokens, and subscription fees, this application operates **entirely locally on your laptop**. All intelligence is derived from a structured technical knowledge base evaluated through mathematical vector space modeling (**TF-IDF** and **Cosine Similarity**).
+Unlike Large cloud-hosted models that require constant internet access, paid API tokens, and subscription fees, this application operates **entirely locally on your laptop**. All intelligence is derived from a structured technical knowledge base evaluated through mathematical vector space modeling (**TF-IDF** and **Cosine Similarity**).
 
 ---
 
